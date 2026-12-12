@@ -27,7 +27,10 @@ class DuckResearchReader:
                 decisions.append(Decision.model_validate(data))
             rounds = dict(db.execute((SQL / "rounds.sql").read_text()).fetchall())
             pending = dict(db.execute((SQL / "pending.sql").read_text()).fetchall())
-            return AssemblyInput(decisions=decisions, seed_rounds=rounds, unresolved=pending)
+            aliases = dict(db.execute((SQL / "aliases.sql").read_text()).fetchall())
+            return AssemblyInput(
+                aliases=aliases, decisions=decisions, seed_rounds=rounds, unresolved=pending
+            )
 
     def request_review(self, scope: RunScope, flags: list[Flag]) -> bool:
         requested = False

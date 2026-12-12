@@ -5,6 +5,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
+from orgmap.app.feedback import build_versions
 from orgmap.app.research import build_handler as research_handler
 from orgmap.bl.assembly.service import Assembly, Results
 from orgmap.bl.assembly.tree import Policy
@@ -28,4 +29,4 @@ def build_handler(
 
 
 def build_router(workspace: Workspace, db: PostgresConnections) -> APIRouter:
-    return router(Results(PostgresResults(db)))
+    return router(Results(PostgresResults(db), build_versions(db)))

@@ -59,6 +59,7 @@ class Flag(BaseModel):
 
 
 class AssemblyInput(BaseModel):
+    aliases: dict[str, str] = {}
     decisions: list[Decision]
     seed_rounds: dict[str, int]
     unresolved: dict[str, list[str]] = {}

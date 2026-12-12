@@ -7,8 +7,11 @@ from uuid import uuid4
 
 import structlog
 
+from orgmap.bl.assembly.aliases import canonicalize
 from orgmap.bl.assembly.tree import Policy, assemble
+from orgmap.bl.feedback.service import VersionService
 from orgmap.dal.interfaces.results import ResearchReader, ResultStore
+from orgmap.shared.models.extraction import Catalog
 from orgmap.shared.models.results import Correction, Decision, Snapshot, Tree
 from orgmap.shared.models.scope import RunScope
 
@@ -26,8 +29,9 @@ class InvalidCorrection(Exception):
 
 
 class Results:
-    def __init__(self, store: ResultStore) -> None:
+    def __init__(self, store: ResultStore, versions: VersionService) -> None:
         self.store = store
+        self.versions = versions
 
     def current(self, scope: RunScope) -> Snapshot:
         snapshot = self.store.load(scope)
@@ -45,6 +49,13 @@ class Results:
             change.value not in previous.cards or change.value == change.person_id
         ):
             raise InvalidCorrection
+        if change.question not in {"identity", "manager"}:
+            body = self.versions.pinned(scope, "catalog", "organization")
+            key = "topic" if change.question == "works_on" else change.question
+            if not body or change.value not in {
+                o.id for o in getattr(Catalog.model_validate_json(body), key)
+            }:
+                raise InvalidCorrection
         citations = {
             e.evidence_id: e
             for c in previous.cards.values()
@@ -94,6 +105,7 @@ class Assembly:
             inputs = self.reader.read(scope)
             inputs.seed_rounds.update(dict.fromkeys(payload.get("seeds", []), 0))
             inputs.decisions.extend(edits)
+            canonicalize(inputs)
             result = assemble(scope, inputs, self.policy)
             flags = [f for f in result.flags if f.reason != "unresolved"]
             if attempt or not flags or not self.reader.request_review(scope, flags):

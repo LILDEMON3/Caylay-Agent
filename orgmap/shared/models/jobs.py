@@ -1,0 +1,72 @@
+"""Tier: Cross-cutting · Separate public run information from private worker tokens."""
+
+from datetime import datetime
+from typing import Annotated, Any
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from orgmap.shared.constants import NON_WHITESPACE, QueueDefaults
+from orgmap.shared.models.scope import RunScope
+
+
+class NewRun(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    seeds: list[Annotated[str, Field(pattern=NON_WHITESPACE)]] = Field(min_length=1)
+    versions: dict[str, Any] = Field(default_factory=dict)
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+class JobRequest(BaseModel):
+    kind: str = Field(pattern=NON_WHITESPACE)
+    work_key: str = Field(min_length=1, max_length=QueueDefaults.MAX_WORK_KEY)
+    payload: dict[str, Any]
+    max_attempts: int = Field(ge=1, le=QueueDefaults.MAX_ATTEMPTS)
+
+
+class Enqueued(BaseModel):
+    run_id: UUID
+    job_id: UUID
+
+
+class JobStatus(Enqueued):
+    kind: str
+    status: str
+    attempts: int
+    max_attempts: int
+    run_after: datetime
+    created_at: datetime
+    updated_at: datetime
+    finished_at: datetime | None
+    error_code: str | None
+    trace_id: str | None
+
+
+class StageProgress(BaseModel):
+    job_id: UUID
+    stage: str
+    status: str
+    attempt: int
+    updated_at: datetime
+
+
+class RunStatus(NewRun):
+    run_id: UUID
+    status: str
+    created_at: datetime
+    finished_at: datetime | None
+    jobs: list[JobStatus]
+    stages: list[StageProgress]
+
+
+class JobLease(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    scope: RunScope
+    job_id: UUID
+    lease_token: UUID = Field(repr=False)
+    kind: str
+    attempts: int
+    max_attempts: int
+    payload: dict[str, Any] = Field(repr=False)

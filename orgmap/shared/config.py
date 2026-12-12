@@ -5,6 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict, SettingsError
 
 from orgmap.shared import constants
 from orgmap.shared.errors import ConfigurationError
+from orgmap.shared.jobs import QueueSettings
 from orgmap.shared.types import LogLevel
 
 
@@ -43,6 +44,7 @@ class Settings(BaseSettings):
     )
 
     stores: StoreSettings = Field(default_factory=StoreSettings)
+    worker: QueueSettings = Field(default_factory=QueueSettings)
     pool_size: int = Field(default=constants.DEFAULT_POOL_SIZE, gt=0)
     pool_max_overflow: int = Field(default=constants.DEFAULT_POOL_MAX_OVERFLOW, ge=0)
     pool_pre_ping: bool = constants.DEFAULT_POOL_PRE_PING

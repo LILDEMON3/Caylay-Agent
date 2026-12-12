@@ -84,3 +84,17 @@ class OrganizationAction(StrEnum):
     ENABLE = auto()
     DISABLE = auto()
     CHECK = auto()
+
+
+class QueueDefaults:
+    """Bound polling, lease and retry policy for background jobs."""
+
+    PIPELINE: Final = "pipeline"
+    DEFAULT_POLL_S: Final = 2.0
+    DEFAULT_LEASE_S: Final = 90
+    DEFAULT_ATTEMPTS: Final = 4
+    DEFAULT_RETRY_BASE_S: Final = 5
+    DEFAULT_RETRY_CAP_S: Final = 300
+    MAX_ATTEMPTS: Final = 32
+    MAX_INTERVAL_S: Final = 86400
+    MAX_WORK_KEY: Final = 128

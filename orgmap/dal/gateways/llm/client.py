@@ -42,7 +42,14 @@ def _retryable(error: APIError) -> bool:
 
 
 class StructuredClient:
-    def __init__(self, settings: ModelSettings, history: CallHistory, tracer: Tracer) -> None:
+    def __init__(
+        self,
+        settings: ModelSettings,
+        history: CallHistory,
+        tracer: Tracer,
+        before_request: Callable[[], None] | None = None,
+    ) -> None:
+        self.before_request = before_request
         self.settings = settings
         self.history = history
         self.tracer = tracer
@@ -138,6 +145,8 @@ class StructuredClient:
         invalid = 0
         transient = 0
         while True:
+            if self.before_request:
+                self.before_request()
             with self.tracer.span(f"llm.{purpose}") as trace_id:
                 start = monotonic()
                 error = None

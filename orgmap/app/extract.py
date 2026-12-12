@@ -19,12 +19,18 @@ from orgmap.shared.llm_config import ModelSettings
 from orgmap.shared.models.scope import RunScope
 
 
-def build_llm(workspace: Workspace) -> LLMClient:
-    return StructuredClient(ModelSettings(), ModelHistory(workspace), get_tracer(load_settings()))
+def build_llm(workspace: Workspace, before_request: Callable[[], None] | None = None) -> LLMClient:
+    return StructuredClient(
+        ModelSettings(), ModelHistory(workspace), get_tracer(load_settings()), before_request
+    )
 
 
-def build_predictor(workspace: Workspace) -> Predictor:
-    return Predictor(ConversationStore(workspace), build_llm(workspace), ModelSettings())
+def build_predictor(
+    workspace: Workspace, before_request: Callable[[], None] | None = None
+) -> Predictor:
+    return Predictor(
+        ConversationStore(workspace), build_llm(workspace, before_request), ModelSettings()
+    )
 
 
 def build_handler(

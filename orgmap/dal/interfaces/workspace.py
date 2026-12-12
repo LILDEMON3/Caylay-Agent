@@ -9,6 +9,8 @@ from orgmap.shared.models.scope import RunScope
 
 
 class Workspace(Protocol):
-    def connect(self, scope: RunScope) -> AbstractContextManager[DuckDBPyConnection]:
+    def connect(
+        self, scope: RunScope, *, read_only: bool = False
+    ) -> AbstractContextManager[DuckDBPyConnection]:
         """Own one short exclusive transaction. Release before network I/O."""
         ...

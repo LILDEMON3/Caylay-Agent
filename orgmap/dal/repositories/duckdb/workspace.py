@@ -43,7 +43,9 @@ class VolumeWorkspace:
             yield directory
 
     @contextmanager
-    def connect(self, scope: RunScope) -> Iterator[duckdb.DuckDBPyConnection]:
+    def connect(
+        self, scope: RunScope, *, read_only: bool = False
+    ) -> Iterator[duckdb.DuckDBPyConnection]:
         """Close on every exit for failover. Uncommitted changes roll back on close."""
         config: dict[str, str | bool | int | float | list[str]] = {
             "threads": str(self._settings.workspace_threads),
@@ -52,7 +54,9 @@ class VolumeWorkspace:
         }
         with self.exclusive(scope) as directory:
             directory.mkdir(exist_ok=True)
-            connection = duckdb.connect(str(directory / constants.DATABASE_FILE), config=config)
+            connection = duckdb.connect(
+                str(directory / constants.DATABASE_FILE), config=config, read_only=read_only
+            )
             try:
                 connection.begin()
                 yield connection

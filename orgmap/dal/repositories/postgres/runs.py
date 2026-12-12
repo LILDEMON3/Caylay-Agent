@@ -7,6 +7,7 @@ from sqlalchemy import Connection
 
 from orgmap.dal.repositories.postgres import constants as sql
 from orgmap.dal.repositories.postgres.connections import PostgresConnections, statement
+from orgmap.shared.constants import WorkspaceDefaults
 from orgmap.shared.errors import JobConflictError, RunNotFoundError
 from orgmap.shared.models.jobs import JobRequest, JobStatus, NewRun, RunStatus
 from orgmap.shared.models.scope import OrganizationScope, RunScope
@@ -40,7 +41,15 @@ def enqueue(connection: Connection, run_id: UUID, job: JobRequest) -> UUID:
 
 
 class PostgresRuns:
-    def __init__(self, db: PostgresConnections) -> None:
+    def __init__(
+        self,
+        db: PostgresConnections,
+        *,
+        normal_ttl: int = WorkspaceDefaults.TTL_SECONDS,
+        recovery_ttl: int = WorkspaceDefaults.RECOVERY_SECONDS,
+    ) -> None:
+        self._normal_ttl = normal_ttl
+        self._recovery_ttl = recovery_ttl
         self._db = db
 
     def health(self) -> bool:
@@ -56,6 +65,14 @@ class PostgresRuns:
         with self._db.organization(scope) as conn:
             if conn.scalar(statement(sql.CREATE_RUN), values) is None:
                 raise JobConflictError("Run already exists")
+            conn.execute(
+                statement(sql.PLAN_RETENTION),
+                {
+                    "run_id": scope.run_id,
+                    "normal": self._normal_ttl,
+                    "recovery": self._recovery_ttl,
+                },
+            )
             return enqueue(conn, scope.run_id, job) if job else None
 
     def exists(self, scope: RunScope) -> bool:

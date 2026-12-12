@@ -52,7 +52,9 @@ class StructuredClient:
         self, endpoint: ModelEndpoint, role: Role, system: str, content: str, schema: dict
     ) -> Completion:
         # SDK retries would be invisible to the cost ledger. Own them one level above.
-        reasoning = {"thinking": {"type": "disabled"}} if role == "extractor" else {}
+        reasoning: dict[str, object] = (
+            {"thinking": {"type": "disabled"}} if role == "extractor" else {}
+        )
         if role == "researcher":
             reasoning = {"reasoning_effort": "high"}
         with (

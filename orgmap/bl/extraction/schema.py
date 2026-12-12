@@ -36,13 +36,13 @@ def output_model(catalog: Catalog) -> type[Extraction]:
         ids = tuple(option["id"] for option in options)
         if "other" not in ids or len(set(ids)) != len(ids):
             raise ConfigurationError(f"{kind} needs unique IDs including other")
-        choices[kind] = Literal[ids]  # type: ignore[valid-type]
+        choices[kind] = Literal[ids]
 
     def variant(kind: str) -> type[Claim]:
         return create_model(
             kind.title().replace("_", "") + "Claim",
             __base__=Claim,
-            type=(Literal[kind], ...),  # type: ignore[valid-type]
+            type=(Literal[kind], ...),  # type: ignore[arg-type]
             value=(choices[kind], ...),
         )
 
@@ -54,10 +54,11 @@ def output_model(catalog: Catalog) -> type[Extraction]:
         "work": variant("topic"),
         "dialogue_acts": label,
     }
+    fields: dict[str, Any] = {name: (list[model], ...) for name, model in sections.items()}  # type: ignore[valid-type]
     return create_model(
         "ConversationExtraction",
         __base__=Extraction,
-        **{name: (list[model], ...) for name, model in sections.items()},
+        **fields,
     )
 
 

@@ -127,6 +127,10 @@ class IngestionStore:
     def save_page(self, state: Checkpoint, page: Page) -> list[str]:
         done = page.next_cursor is None
         with self.workspace.connect(self.scope) as db:
+            if page.next_cursor is not None:
+                seen = db.execute(sql("seen"), [state.scope, page.next_cursor]).fetchone()
+                if seen is None:
+                    raise SourceError("Communication source repeated a previous cursor")
             self._record(db, state, page.body, state.scope)
             serialized = TypeAdapter(list[Communication]).dump_json(page.rows).decode()
             db.execute(sql("stage_page"), {"rows": serialized})

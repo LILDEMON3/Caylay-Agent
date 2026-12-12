@@ -38,3 +38,5 @@ AND NOT done RETURNING conversation_id;
 UPDATE conversations SET transcript_status = 'received' WHERE conversation_id = ?;
 -- name: clear
 DELETE FROM transcript_segments WHERE conversation_id = ?;
+-- name: seen
+INSERT INTO seen_cursors VALUES (?, sha256(?)) ON CONFLICT DO NOTHING RETURNING batch_id;

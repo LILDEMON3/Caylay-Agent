@@ -3,6 +3,7 @@
 import csv
 import json
 from collections.abc import Iterable, Iterator
+from hashlib import sha256
 from itertools import batched, islice
 from typing import Any
 
@@ -24,7 +25,12 @@ class FileAdapter:
         if root is None or not root.is_absolute():
             raise SourceError("An absolute source mount is required")
         # The organization is opaque. Encoding it avoids both traversal and name collisions.
-        path = root.resolve() / scope.organization_id.encode().hex() / scope.env / source.resource
+        path = (
+            root.resolve()
+            / sha256(scope.organization_id.encode()).hexdigest()
+            / scope.env
+            / source.resource
+        )
         if path.resolve() != path or not path.is_file() or path.suffix not in {".csv", ".jsonl"}:
             raise SourceError("Expected a regular CSV or JSONL file inside the scoped mount")
         self.path = path
@@ -49,13 +55,14 @@ class FileAdapter:
         for block in batched(self._rows(offset), self.settings.page_size):
             offset += len(block)
             records = [item for item in block if item.get("account_a") in requested]
+            original = json.dumps(records)
             rows = []
             for entry in records:
                 for field in ("endpoint_a", "endpoint_b"):
                     if entry.get(field) == "":
                         entry[field] = None
                 rows.append(Communication.model_validate(entry))
-            yield Page(rows=rows, next_cursor=str(offset), body=json.dumps(records))
+            yield Page(rows=rows, next_cursor=str(offset), body=original)
         yield Page(rows=[], body="[]", watermark=str(offset))
 
     def read(self, requested: Iterable[str], cursor: str | None) -> Iterator[Transcript]:
@@ -64,7 +71,7 @@ class FileAdapter:
         offset = int(cursor or 0)
         for index, entry in enumerate(self._rows(offset), start=offset + 1):
             content = entry["transcript"]
-            if self.path.suffix == ".csv" and content.lstrip().startswith(("[{", "{")):
+            if self.path.suffix == ".csv" and content.lstrip().startswith(("[{", "[]", '["', "{")):
                 content = json.loads(content)
             yield Transcript(
                 conversation_id=entry["conversation_id"],

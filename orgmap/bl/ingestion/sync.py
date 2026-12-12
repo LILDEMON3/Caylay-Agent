@@ -1,5 +1,6 @@
 """Tier: BL · Only completed account queries establish full observation."""
 
+import json
 from collections.abc import Iterator
 from hashlib import sha256
 from itertools import batched
@@ -36,8 +37,6 @@ class MetadataOnly:
 
 
 def key_for(plan: SyncPlan, resource: str, accounts: tuple[str, ...] = ()) -> str:
-    import json
-
     value = [plan.model_dump(mode="json"), resource, accounts]
     return sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
@@ -57,6 +56,12 @@ def collect(
                     raise SourceError("Pagination cursor did not advance")
                 if any(row.account_a not in batch for row in page.rows):
                     raise SourceError("Communication response contains unrequested side A")
+                page.rows = [
+                    row
+                    for row in page.rows
+                    if (plan.window_start is None or row.started_at >= plan.window_start)
+                    and (plan.window_end is None or row.started_at < plan.window_end)
+                ]
                 for conversation_id in store.save_page(state, page):
                     with log_context(scope, stage="ingest", conversation_id=conversation_id):
                         log.warning("conversation.direction_conflict")

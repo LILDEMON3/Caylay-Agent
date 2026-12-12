@@ -46,3 +46,6 @@ CREATE TABLE IF NOT EXISTS transcript_jobs (
     sync_key VARCHAR, conversation_id VARCHAR, done BOOLEAN DEFAULT false,
     PRIMARY KEY(sync_key, conversation_id)
 );
+CREATE TABLE IF NOT EXISTS seen_cursors (
+    batch_id VARCHAR, cursor_hash VARCHAR, PRIMARY KEY(batch_id, cursor_hash)
+);

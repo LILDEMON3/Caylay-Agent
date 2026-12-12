@@ -23,11 +23,16 @@ def _digest(value: object) -> str:
     return sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
-def _fingerprint(data: Snapshot) -> str:
+def _edge_digest(edges: list[Edge]) -> str:
     """Hash incrementally. Serializing a second full edge list defeats the memory guard."""
     h = sha256()
-    for edge in data.edges:
+    for edge in edges:
         h.update(edge.model_dump_json().encode())
+    return h.hexdigest()
+
+
+def _fingerprint(data: Snapshot) -> str:
+    h = sha256((data.edge_hash or _edge_digest(data.edges)).encode())
     for k, v in data.observations.items():
         h.update(_digest([k, v.model_dump()]).encode())
     h.update(
@@ -56,13 +61,16 @@ class GraphService:
         data = self.storage.snapshot(scope, q, self.settings, key)
         layer = str(q.layer)
         if data.edge_hash:
-            return data.model_copy(
-                update={"edges": list(self.edges.iter_edges(scope, layer, data.edge_hash))}
-            )
-        edge_hash = _fingerprint(data)
+            edges = list(self.edges.iter_edges(scope, layer, data.edge_hash))
+            # PostgreSQL collation may differ from the workspace byte ordering.
+            edges.sort(key=lambda edge: (edge.src, edge.dst))
+            if _edge_digest(edges) != data.edge_hash:
+                raise ValueError("Published graph edges are missing or changed. Rebuild the graph")
+            return data.model_copy(update={"edges": edges})
+        edge_hash = _edge_digest(data.edges)
         self.edges.replace_layer(scope, layer, edge_hash, data.edges)
         self.storage.publish(scope, key, edge_hash, data.revision)
-        return data
+        return data.model_copy(update={"edge_hash": edge_hash})
 
     def build(self, scope: RunScope, job: GraphJob) -> None:
         with self.tracer.span("graph.aggregate"):
@@ -101,7 +109,11 @@ class GraphService:
                 )
                 return cached
             if q.tool == "rank_over_time":
+                revision = self.storage.revision(scope)
                 result = self._months(scope, q, params)
+                if revision != self.storage.revision(scope):
+                    raise ValueError("Graph changed during monthly comparisons. Retry the query")
+                self.storage.cache(scope, key, revision, result)
             elif q.tool in c.DOSSIER_RANKS and q.radius is None:
                 result = self._rank(scope, q, params)
             else:
@@ -156,6 +168,11 @@ class GraphService:
             raise ValueError("Account outside graph scope. Choose an ego radius")
         if q.other and q.other not in net.index:
             raise ValueError("Second account outside graph scope. Widen the scope")
+        if q.tool in ("tree_checks", "edmonds_tree"):
+            references = {name for e in q.managers for name in (e.manager, e.report)}
+            if references.difference(net.names):
+                raise ValueError("Include all manager candidates in the graph scope")
+            hashes.append(_digest([e.model_dump() for e in q.managers]))
         rows, details = TOOLS[q.tool](net)
         ids = {r.get(k) for r in rows for k in ("account", "other", "manager")}
         ids.update([q.account, q.other])
@@ -191,6 +208,7 @@ class GraphService:
             rows.append(
                 {
                     "month": month,
+                    "graph_hash": result.graph_hash,
                     "rows": result.rows,
                     "details": result.details,
                     "observations": {k: v.model_dump() for k, v in result.observations.items()},
@@ -200,7 +218,12 @@ class GraphService:
             tool=q.tool,
             layer=str(q.layer),
             graph_hash=_digest(hashes),
-            parameters=params,
+            parameters={
+                **params,
+                "seeds": result.parameters["seeds"],
+                "accepted": result.parameters["accepted"],
+                "act_version": result.parameters["act_version"],
+            },
             observations={},
             rows=rows,
         )

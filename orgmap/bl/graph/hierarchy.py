@@ -99,14 +99,17 @@ def edmonds_tree(
         names.update((edge.report, edge.manager))
     if not names:
         return {}
-    root = object()
+    # Integer IDs cannot collide with the string labels NetworkX creates for contracted cycles.
+    ordered = sorted(names)
+    ids = {name: i for i, name in enumerate(ordered)}
+    root = len(ordered)
     graph = nx.DiGraph()
-    graph.add_weighted_edges_from((root, name, root_threshold) for name in sorted(names))
+    graph.add_weighted_edges_from((root, i, root_threshold) for i in range(root))
     for edge in sorted(managers, key=lambda e: (e.manager, e.report, e.weight)):
         if edge.manager != edge.report and edge.weight > root_threshold:
-            graph.add_edge(edge.manager, edge.report, weight=edge.weight)
+            graph.add_edge(ids[edge.manager], ids[edge.report], weight=edge.weight)
     tree = nx.maximum_spanning_arborescence(graph)
-    return {b: None if a is root else a for a, b in tree.edges}
+    return {ordered[b]: None if a == root else ordered[a] for a, b in tree.edges}
 
 
 def manager_ranking(net: Network) -> Output:

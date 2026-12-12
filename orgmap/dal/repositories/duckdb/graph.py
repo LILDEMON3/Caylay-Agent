@@ -110,6 +110,10 @@ class DuckGraphStorage:
                 db.execute(_sql("acts"), [job.act_version])
             db.execute(_sql("revision"), [job.act_version])
 
+    def revision(self, scope: RunScope) -> str:
+        with self.workspace.connect(scope) as db:
+            return _one(db, "status")[0]
+
     def snapshot(
         self, scope: RunScope, query: GraphQuery, settings: GraphSettings, key: str
     ) -> Snapshot:

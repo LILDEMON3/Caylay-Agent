@@ -60,7 +60,7 @@ class AgentClient:
         client = MultiServerMCPClient(
             {
                 "research": {
-                    "transport": "http",
+                    "transport": "streamable_http",
                     "url": str(cfg.url),
                     "headers": {"Authorization": "Bearer " + cfg.token.get_secret_value()},
                 }

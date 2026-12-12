@@ -4,7 +4,9 @@
 !orgmap/
 !orgmap/**
 !config/
+!config/*.toml
 !config/**/*.toml
 **/__pycache__
 **/*.pyc
 **/.env*
+**/*.duckdb*

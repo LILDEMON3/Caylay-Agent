@@ -1,0 +1,1 @@
+INSERT INTO next_grades VALUES (?, ?, ?, ?, ?)

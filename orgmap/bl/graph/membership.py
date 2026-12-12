@@ -11,7 +11,7 @@ def pagerank(net: Network, *, power: bool = False) -> dict[str, float]:
     if not net.names:
         return {}
     seeds = set(net.data.seeds)
-    accepted = set(net.query.accepted)
+    accepted = set(net.data.accepted)
     weights = {
         k: 1.0 if power or k in seeds else net.config.accepted_weight if k in accepted else 0.0
         for k in net.names

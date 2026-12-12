@@ -30,7 +30,11 @@ def _fingerprint(data: Snapshot) -> str:
         h.update(edge.model_dump_json().encode())
     for k, v in data.observations.items():
         h.update(_digest([k, v.model_dump()]).encode())
-    h.update(_digest([data.seeds, data.act_version, data.working_hours, data.pair_total]).encode())
+    h.update(
+        _digest(
+            [data.seeds, data.accepted, data.act_version, data.working_hours, data.pair_total]
+        ).encode()
+    )
     return h.hexdigest()
 
 
@@ -98,6 +102,8 @@ class GraphService:
                 return cached
             if q.tool == "rank_over_time":
                 result = self._months(scope, q, params)
+            elif q.tool in c.DOSSIER_RANKS and q.radius is None:
+                result = self._rank(scope, q, params)
             else:
                 result, revision = self._compute(scope, q, params)
                 self.storage.cache(scope, key, revision, result)
@@ -109,7 +115,34 @@ class GraphService:
             )
             return result
 
-    def _compute(self, scope: RunScope, q: GraphQuery, params: dict) -> tuple[GraphResult, str]:
+    def _rank(self, scope: RunScope, q: GraphQuery, params: dict) -> GraphResult:
+        """Reuse one directional solve across all dossier lookups in this population."""
+        request = q.model_copy(update={"account": None, "other": None, "top_n": c.DEFAULT_TOP_N})
+        canonical = {**params, "query": request.model_dump()}
+        key = _digest(["distribution", canonical])
+        full = self.storage.cached(scope, key)
+        if full is None:
+            full, revision = self._compute(scope, request, canonical, keep_all_ranks=True)
+            self.storage.cache(scope, key, revision, full)
+        if q.account and q.account not in full.observations:
+            raise ValueError("Account outside graph scope. Choose an ego radius")
+        rows = (
+            [r for r in full.rows if r["account"] == q.account]
+            if q.account
+            else full.rows[: q.top_n]
+        )
+        names = {r["account"] for r in rows} | {q.account}
+        return full.model_copy(
+            update={
+                "rows": rows,
+                "parameters": {**full.parameters, **params},
+                "observations": {k: v for k, v in full.observations.items() if k in names},
+            }
+        )
+
+    def _compute(
+        self, scope: RunScope, q: GraphQuery, params: dict, *, keep_all_ranks: bool = False
+    ) -> tuple[GraphResult, str]:
         data = self._load(scope, q)
         starter = None
         hashes = [_fingerprint(data)]
@@ -118,7 +151,7 @@ class GraphService:
             if starter.revision != data.revision:
                 raise ValueError("Graph changed during contact profile. Retry the query")
             hashes.append(_fingerprint(starter))
-        net = Network(data, q, self.settings, starter)
+        net = Network(data, q, self.settings, starter, keep_all_ranks)
         if q.account and q.account not in net.index:
             raise ValueError("Account outside graph scope. Choose an ego radius")
         if q.other and q.other not in net.index:
@@ -126,7 +159,7 @@ class GraphService:
         rows, details = TOOLS[q.tool](net)
         ids = {r.get(k) for r in rows for k in ("account", "other", "manager")}
         ids.update([q.account, q.other])
-        observation = {k: v for k, v in data.observations.items() if k in ids}
+        observation = {k: v for k, v in data.observations.items() if keep_all_ranks or k in ids}
         details.update(
             nodes=len(net.names),
             edges=len(data.edges),
@@ -136,7 +169,12 @@ class GraphService:
             tool=q.tool,
             layer=str(q.layer),
             graph_hash=_digest(hashes),
-            parameters={**params, "act_version": data.act_version, "seeds": data.seeds},
+            parameters={
+                **params,
+                "act_version": data.act_version,
+                "seeds": data.seeds,
+                "accepted": data.accepted,
+            },
             observations=observation,
             rows=rows,
             details=details,

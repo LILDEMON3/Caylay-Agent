@@ -66,8 +66,10 @@ class GraphQuery(GraphModel):
     months: list[Month] = Field(default=[], max_length=c.MAX_MONTHS)
     metric: str | None = None
     resolution: Positive = c.DEFAULT_RESOLUTION
-    resolutions: list[Positive] = Field(default=list(c.DEFAULT_RESOLUTIONS), min_length=1)
-    runs: int = Field(default=c.DEFAULT_REPETITIONS, gt=0)
+    resolutions: list[Positive] = Field(
+        default=list(c.DEFAULT_RESOLUTIONS), min_length=1, max_length=c.MAX_RESOLUTIONS
+    )
+    runs: int = Field(default=c.DEFAULT_REPETITIONS, gt=0, le=c.MAX_REPETITIONS)
     max_levels: int = Field(default=c.DEFAULT_LEVELS, ge=2)
     combination: dict[str, Weight] = c.DEFAULT_COMBINATION
     managers: list[ManagerEdge] = []
@@ -95,6 +97,8 @@ class Observation(GraphModel):
     observed_conversations: int
     seed_conversations: int
     distinct_seeds: int
+    observed_contacts: int
+    in_scope_share: float | None
 
 
 class Snapshot(GraphModel):
@@ -102,6 +106,7 @@ class Snapshot(GraphModel):
     act_version: str | None
     observations: dict[str, Observation]
     seeds: list[str]
+    accepted: list[str] = []
     edges: list[Edge]
     edge_hash: str | None = None
     working_hours: int = 0

@@ -42,8 +42,10 @@ def _observations(db: DuckDBPyConnection, period: str) -> dict[str, Observation]
             observed_conversations=count,
             seed_conversations=seed_count,
             distinct_seeds=distinct,
+            observed_contacts=contacts,
+            in_scope_share=share,
         )
-        for name, status, batch, count, seed_count, distinct in db.execute(
+        for name, status, batch, count, seed_count, distinct, contacts, share in db.execute(
             _sql("observations"), [period]
         ).fetchall()
     }
@@ -52,6 +54,8 @@ def _observations(db: DuckDBPyConnection, period: str) -> dict[str, Observation]
 def _bound(db: DuckDBPyConnection, query: GraphQuery, settings: GraphSettings) -> None:
     nodes, edges, ids = _one(db, "estimate")
     estimate = nodes * c.NODE_BYTES + (edges + len(query.managers)) * c.EDGE_BYTES + ids
+    if query.tool == "contact_profile":
+        estimate *= 2
     if query.tool == "community_stability":
         estimate += nodes * nodes * c.PAIR_BYTES // 2
     if query.tool in ("tree_checks", "edmonds_tree") and nodes > settings.small_graph:
@@ -63,9 +67,15 @@ def _bound(db: DuckDBPyConnection, query: GraphQuery, settings: GraphSettings) -
         )
 
 
-def _scope(db: DuckDBPyConnection, q: GraphQuery, settings: GraphSettings) -> None:
+def _scope(db: DuckDBPyConnection, q: GraphQuery, settings: GraphSettings) -> list[str]:
     db.execute(_sql("scope"), {"seeds": q.seeds})
-    db.execute(_sql("anchors"), {"ego": q.account if q.radius else None, "accepted": q.accepted})
+    accepted = db.execute(
+        _sql("accepted"), {"accepted": q.accepted, "include_expansion": q.seeds is None}
+    ).fetchall()
+    db.execute(
+        _sql("anchors"),
+        {"ego": q.account if q.radius else None, "accepted": [k for (k,) in accepted]},
+    )
     for _ in range(q.radius or c.DEFAULT_RADIUS):
         db.execute(_sql("expand"), [q.month or ""])
     weights = q.combination if q.layer == "combined" else {q.layer: 1}
@@ -78,6 +88,7 @@ def _scope(db: DuckDBPyConnection, q: GraphQuery, settings: GraphSettings) -> No
         },
     )
     _bound(db, q, settings)
+    return [k for (k,) in accepted]
 
 
 class DuckGraphStorage:
@@ -105,7 +116,7 @@ class DuckGraphStorage:
         """Bound the input before opening the ordered edge cursor."""
         with self.workspace.connect(scope) as db:
             revision, version = _one(db, "status")
-            _scope(db, query, settings)
+            accepted = _scope(db, query, settings)
             period = query.month or ""
             observations = _observations(db, period)
             seeds = [row[0] for row in db.execute(_sql("seeds")).fetchall()]
@@ -128,6 +139,7 @@ class DuckGraphStorage:
                 act_version=version,
                 observations=observations,
                 seeds=seeds,
+                accepted=accepted,
                 edges=edges,
                 edge_hash=published[0] if published else None,
                 working_hours=working,

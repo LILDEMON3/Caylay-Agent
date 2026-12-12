@@ -82,3 +82,6 @@ GRAPH_VERSION = "graph-v1"
 MONTH_PATTERN = r"^[0-9]{4}-(0[1-9]|1[0-2])$"
 DEFAULT_HITS_ITERATIONS = 1000
 DEFAULT_HITS_TOLERANCE = 1e-8
+DOSSIER_RANKS = frozenset({"springrank", "agony_levels", "powerrank"})
+MAX_REPETITIONS = 100
+MAX_RESOLUTIONS = 20

@@ -17,6 +17,7 @@ class Network:
     query: GraphQuery
     config: GraphSettings
     starter: Snapshot | None = None
+    keep_all_ranks: bool = False
 
     @cached_property
     def names(self) -> list[str]:
@@ -87,10 +88,17 @@ class Network:
         return dict(zip(self.names, groups, strict=True))
 
     def ranked(self, scores: dict[str, float], **columns: dict) -> tuple[list[dict], dict]:
-        keys = sorted(scores, key=lambda k: (-scores[k], k))[: self.query.top_n]
+        keys = sorted(scores, key=lambda k: (-scores[k], k))
+        if not self.keep_all_ranks:
+            keys = keys[: self.query.top_n]
         return [
-            {"account": k, "score": float(scores[k]), **{n: col[k] for n, col in columns.items()}}
-            for k in keys
+            {
+                "account": k,
+                "score": float(scores[k]),
+                "rank": rank,
+                **{n: col[k] for n, col in columns.items()},
+            }
+            for rank, k in enumerate(keys, 1)
         ], {}
 
     def selected(self) -> list[str]:

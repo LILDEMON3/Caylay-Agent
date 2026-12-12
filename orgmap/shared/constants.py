@@ -98,3 +98,15 @@ class QueueDefaults:
     MAX_ATTEMPTS: Final = 32
     MAX_INTERVAL_S: Final = 86400
     MAX_WORK_KEY: Final = 128
+
+
+class WorkspaceDefaults:
+    """Budget each open run independently of the PostgreSQL pool size."""
+
+    ROOT: Final = "./run-data"
+    THREADS: Final = 2
+    MEMORY_MB: Final = 512
+    LOCK_WAIT_S: Final = 30
+    EDGE_BATCH_SIZE: Final = 2048
+    TTL_SECONDS: Final = 604800
+    RECOVERY_SECONDS: Final = 2592000

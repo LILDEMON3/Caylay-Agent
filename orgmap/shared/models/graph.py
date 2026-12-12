@@ -103,6 +103,7 @@ class Snapshot(GraphModel):
     observations: dict[str, Observation]
     seeds: list[str]
     edges: list[Edge]
+    edge_hash: str | None = None
     working_hours: int = 0
     pair_total: int = 0
 

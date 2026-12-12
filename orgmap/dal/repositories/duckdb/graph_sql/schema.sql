@@ -26,3 +26,6 @@ SELECT conversation_id, account_a, account_b, starter_account, endpoint_a, endpo
        strftime(started_at AT TIME ZONE 'UTC', '%Y-%m') AS period,
        coalesce(duration_s, 0) AS seconds
 FROM conversations WHERE account_a <> account_b;
+CREATE OR REPLACE TABLE graph_exports (
+    scope_key VARCHAR PRIMARY KEY, edge_hash VARCHAR NOT NULL
+);

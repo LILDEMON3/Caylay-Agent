@@ -90,7 +90,7 @@ class DuckGraphStorage:
                 db.execute(_sql("acts"), [job.act_version])
             db.execute(_sql("revision"), [job.act_version])
 
-    def snapshot(self, scope: RunScope, query: GraphQuery, settings: GraphSettings) -> Snapshot:
+    def snapshot(self, scope: RunScope, query: GraphQuery, settings: GraphSettings, key: str) -> Snapshot:
         """Bound the input before opening the ordered edge cursor."""
         with self.workspace.connect(scope) as db:
             revision, version = _one(db, "status")
@@ -105,11 +105,17 @@ class DuckGraphStorage:
                 if hours:
                     working, total = hours
             edges: list[Edge] = []
-            cursor = db.execute(_sql("stream"))
-            while batch := cursor.fetchmany(c.BATCH_SIZE):
-                edges.extend(Edge(src=a, dst=b, weight=w, n=n, minutes=m) for a,b,w,n,m in batch)
+            published = db.execute(_sql("published"), [key]).fetchone()
+            if not published:
+                cursor = db.execute(_sql("stream"))
+                while batch := cursor.fetchmany(c.BATCH_SIZE):
+                    edges.extend(Edge(src=a, dst=b, weight=w, n=n, minutes=m) for a,b,w,n,m in batch)
             return Snapshot(revision=revision, act_version=version, observations=observations,
-                            seeds=seeds, edges=edges, working_hours=working, pair_total=total)
+                            seeds=seeds, edges=edges, edge_hash=published[0] if published else None, working_hours=working, pair_total=total)
+
+    def publish(self, scope: RunScope, key: str, edge_hash: str, revision: str) -> None: 
+        with self.workspace.connect(scope) as db:
+            db.execute(_sql("publish"), [key, edge_hash, revision])
 
     def cached(self, scope: RunScope, key: str) -> GraphResult | None:
         with self.workspace.connect(scope) as db:

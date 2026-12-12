@@ -32,13 +32,13 @@ class Feedback:
     def rubric(self) -> dict[str, dict[str, str]]:
         return {key: {**choices, c.ABSTAIN: c.ABSTAIN_EXAMPLE} for key, choices in c.RUBRIC.items()}
 
-    def record(self, scope: RunScope, vote: Review) -> Rating:
+    def record(self, scope: RunScope, vote: Review, rater: str) -> Rating:
         snapshot = self.results.load(scope, vote.snapshot_id)
         if snapshot is None:
             raise ReviewError("Select a published revision for this run")
         facts = interpret(snapshot, vote)
         return self.reviews.record(
-            scope, Rating(run_id=scope.run_id, **vote.model_dump(), facts=facts)
+            scope, Rating(run_id=scope.run_id, rater=rater, **vote.model_dump(), facts=facts)
         )
 
     def ratings(self, scope: RunScope) -> list[Rating]:

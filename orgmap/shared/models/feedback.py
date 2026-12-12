@@ -38,7 +38,6 @@ class LibraryItem(Draft):
 
 
 class Approval(BaseModel):
-    actor: RequiredText
     expected_active: UUID | None
 
 
@@ -49,7 +48,6 @@ class Review(BaseModel):
     target_id: RequiredText
     label: RequiredText
     comment: str = ""
-    rater: RequiredText
 
 
 class RatedFact(BaseModel):
@@ -64,6 +62,7 @@ class RatedFact(BaseModel):
 
 
 class Rating(Review):
+    rater: RequiredText
     rating_id: UUID = Field(default_factory=uuid4)
     run_id: UUID
     facts: list[RatedFact]

@@ -129,6 +129,7 @@ class VersionService:
         version_id: UUID,
         approval: Approval,
         rollback: bool,
+        actor: str,
     ) -> Version:
         source = scope
         if scope.env == "prod":
@@ -150,9 +151,7 @@ class VersionService:
         elif version.active or version.status == "retired":
             raise ReviewError("Use a draft or an inactive test candidate")
         action = "rollback" if rollback else "promote"
-        if not self.store.activate(
-            scope, version, approval.expected_active, action, approval.actor
-        ):
+        if not self.store.activate(scope, version, approval.expected_active, action, actor):
             raise ReviewError("The active version changed, inspect it before continuing")
         structlog.get_logger().info("version.changed", outcome=action)
         return version.model_copy(update={"status": scope.env, "active": True})

@@ -30,7 +30,17 @@ TRANSCRIPT_FIELD: Final = "transcript"
 DEBUG_METHOD: Final = "debug"
 # New metadata needs explicit review before it can appear in container logs.
 EVENT_FIELDS: Final = frozenset(
-    {"event", "duration_ms", "outcome", "attempt", "error_type", "reason_code"}
+    {
+        "event",
+        "duration_ms",
+        "outcome",
+        "attempt",
+        "error_type",
+        "reason_code",
+        "graph_hash",
+        "params_hash",
+        "tool",
+    }
 )
 
 POSTGRES: Final = "postgres"

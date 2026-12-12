@@ -149,3 +149,9 @@ See [phase 1 review and manual checks](phase1.md).
 Locked lint and OpenAPI generation passed with 16 paths. Chronological replay awaits real sessions.
 
 See [phase 2 review and manual checks](phase2.md).
+
+## 2026-12-12 · Phase 3 · Graph evidence
+
+All four import rules, Ruff and mypy passed. Real rankings and memory bounds still need representative inputs.
+
+See [phase 3 review and manual checks](phase3.md).

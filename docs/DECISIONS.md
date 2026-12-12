@@ -159,3 +159,9 @@ See [phase 1 review and manual checks](phase1.md).
 Generate stable per-conversation message tags and persist their mapping. Order extraction by UTC batch and time, while keeping pair pages bounded for research.
 
 See [phase 2 review and manual checks](phase2.md).
+
+## 2026-12-12 · Phase 3 · Graph evidence
+
+Aggregate in the run workspace, select the publication backend at the composition root and tag every ranking with a revision. Treat incomplete observations as lower bounds.
+
+See [phase 3 review and manual checks](phase3.md).

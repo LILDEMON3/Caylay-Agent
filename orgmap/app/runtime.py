@@ -13,5 +13,8 @@ def pipeline_service(
     db: PostgresConnections, settings: Settings, stages: Iterable[str]
 ) -> PipelineService:
     return PipelineService(
-        PostgresRuns(db), PostgresQueue(db), stages, settings.worker.max_attempts
+        PostgresRuns(db, normal_ttl=settings.workspace_ttl_s, recovery_ttl=settings.recovery_ttl_s),
+        PostgresQueue(db),
+        stages,
+        settings.worker.max_attempts,
     )

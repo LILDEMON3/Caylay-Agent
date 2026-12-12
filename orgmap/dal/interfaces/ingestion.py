@@ -77,3 +77,7 @@ class SyncStore(Protocol):
     ) -> None: ...
 
     def finish(self, state: Checkpoint) -> None: ...
+
+
+class RunIngestion(SourceStore, SyncStore, Protocol):
+    """Bind both ports to the same transaction provider for a run."""

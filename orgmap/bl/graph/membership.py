@@ -2,7 +2,7 @@
 
 from collections import Counter, defaultdict
 
-import networkx as nx
+import networkx as nx  # type: ignore[import-untyped]
 
 from orgmap.bl.graph.network import Network, Output
 
@@ -77,9 +77,11 @@ def endpoint_overlap(net: Network) -> Output:
 
 def neighbors(net: Network) -> Output:
     edges = {e.dst: e for e in net.data.edges if e.src == net.account}
-    return net.ranked({k: e.weight for k,e in edges.items()},
-                      n={k:e.n for k,e in edges.items()},
-                      minutes={k:e.minutes for k,e in edges.items()})
+    return net.ranked(
+        {k: e.weight for k, e in edges.items()},
+        n={k: e.n for k, e in edges.items()},
+        minutes={k: e.minutes for k, e in edges.items()},
+    )
 
 
 def observation_status(net: Network) -> Output:
@@ -88,16 +90,19 @@ def observation_status(net: Network) -> Output:
 
 def leiden(net: Network) -> Output:
     counts = Counter(net.communities.values())
-    return net.ranked({k:counts[c] for k,c in net.communities.items()}, community=net.communities)
+    return net.ranked({k: counts[c] for k, c in net.communities.items()}, community=net.communities)
 
 
 def session_starter_balance(net: Network) -> Output:
     a, b = net.account, net.other
-    counts = {(e.src, e.dst):e.n for e in net.data.edges if {e.src,e.dst} == {a,b}}
-    forward, reverse = counts.get((a,b),0), counts.get((b,a),0)
-    rows, _ = net.ranked({a:forward,b:reverse})
-    return rows, {"reciprocity": 2 * min(forward,reverse) / (forward+reverse)
-                  if forward+reverse else None}
+    counts = {(e.src, e.dst): e.n for e in net.data.edges if {e.src, e.dst} == {a, b}}
+    forward, reverse = counts.get((a, b), 0), counts.get((b, a), 0)
+    rows, _ = net.ranked({a: forward, b: reverse})
+    return rows, {
+        "reciprocity": 2 * min(forward, reverse) / (forward + reverse)
+        if forward + reverse
+        else None
+    }
 
 
 def structural_similarity(net: Network) -> Output:
@@ -117,7 +122,7 @@ def structural_similarity(net: Network) -> Output:
         actual = set(contacts.getrow(i).indices)
         overlap[name] = len(actual & ref) / max(1, len(actual | ref))
         groups, target = profile[i], profile[source]
-        community[name] = len(groups & target) / max(1,len(groups | target))
+        community[name] = len(groups & target) / max(1, len(groups | target))
         denominator = norms[i] * norms[source]
         cosine[name] = float(dot[i] / denominator) if denominator else 0.0
     return net.ranked(cosine, contact_jaccard=overlap, community_jaccard=community)

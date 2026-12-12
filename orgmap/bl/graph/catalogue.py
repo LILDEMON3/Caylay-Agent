@@ -9,13 +9,31 @@ from orgmap.bl.graph.network import Network, Output
 from orgmap.shared import graph_constants as c
 from orgmap.shared.models.graph import GraphQuery
 
-TOOLS: dict[str, Callable[[Network],Output]] = {
-    f.__name__: f for f in (
-        m.personalised_pagerank, m.seed_expansion_sweep, m.seed_share, m.endpoint_overlap,
-        m.structural_similarity, h.contact_profile, m.observation_status, m.leiden,
-        h.springrank, h.powerrank, m.session_starter_balance, h.betweenness, m.neighbors,
-        d.k_core, d.community_stability, d.agony_levels, d.hits, d.tree_checks,
-        d.structural_holes, d.cross_community_ratio, d.time_of_day_profile, d.shortest_path,
+TOOLS: dict[str, Callable[[Network], Output]] = {
+    f.__name__: f
+    for f in (
+        m.personalised_pagerank,
+        m.seed_expansion_sweep,
+        m.seed_share,
+        m.endpoint_overlap,
+        m.structural_similarity,
+        h.contact_profile,
+        m.observation_status,
+        m.leiden,
+        h.springrank,
+        h.powerrank,
+        m.session_starter_balance,
+        h.betweenness,
+        m.neighbors,
+        d.k_core,
+        d.community_stability,
+        d.agony_levels,
+        d.hits,
+        d.tree_checks,
+        d.structural_holes,
+        d.cross_community_ratio,
+        d.time_of_day_profile,
+        d.shortest_path,
     )
 }
 TOOLS["edmonds_tree"] = h.manager_ranking
@@ -42,4 +60,4 @@ def resolve(query: GraphQuery) -> GraphQuery:
         set(query.combination).difference(c.LAYERS) or not any(query.combination.values())
     ):
         raise ValueError("Use recognized graph layers with at least one positive weight")
-    return query.model_copy(update={"layer":layer})
+    return query.model_copy(update={"layer": layer})

@@ -3,10 +3,10 @@
 from dataclasses import dataclass
 from functools import cached_property
 
-import igraph as ig
-import leidenalg
-import networkx as nx
-from scipy import sparse
+import igraph as ig  # type: ignore[import-untyped]
+import leidenalg  # type: ignore[import-untyped]
+import networkx as nx  # type: ignore[import-untyped]
+from scipy import sparse  # type: ignore[import-untyped]
 
 from orgmap.shared.models.graph import GraphQuery, GraphSettings, Snapshot
 
@@ -29,9 +29,12 @@ class Network:
     @cached_property
     def graph(self) -> ig.Graph:
         edges = self.data.edges
-        return ig.Graph(n=len(self.names), directed=True,
-                        edges=[(self.index[e.src], self.index[e.dst]) for e in edges],
-                        edge_attrs={"weight": [e.weight for e in edges]})
+        return ig.Graph(
+            n=len(self.names),
+            directed=True,
+            edges=[(self.index[e.src], self.index[e.dst]) for e in edges],
+            edge_attrs={"weight": [e.weight for e in edges]},
+        )
 
     @cached_property
     def small(self) -> nx.DiGraph:
@@ -48,19 +51,21 @@ class Network:
 
     @cached_property
     def matrix(self) -> sparse.csr_matrix:
-        rows, cols = self.graph.get_edgelist() and zip(*self.graph.get_edgelist()) or ([], [])
-        return sparse.csr_matrix((self.graph.es["weight"], (rows, cols)),
-                                 shape=(len(self.names), len(self.names)))
+        rows = [self.index[edge.src] for edge in self.data.edges]
+        cols = [self.index[edge.dst] for edge in self.data.edges]
+        return sparse.csr_matrix(
+            (self.graph.es["weight"], (rows, cols)), shape=(len(self.names), len(self.names))
+        )
 
     @property
     def account(self) -> str:
-        if self.query.account not in self.index or self.query.account is None:
+        if self.query.account is None or self.query.account not in self.index:
             raise ValueError("Choose an account in the graph scope")
         return self.query.account
 
     @property
     def other(self) -> str:
-        if self.query.other not in self.index or self.query.other is None:
+        if self.query.other is None or self.query.other not in self.index:
             raise ValueError("Choose another account in the graph scope")
         return self.query.other
 
@@ -68,8 +73,11 @@ class Network:
         if not self.data.edges:
             return list(range(len(self.names)))
         groups = leidenalg.find_partition(
-            self.graph, leidenalg.RBConfigurationVertexPartition,
-            resolution_parameter=resolution, weights="weight", seed=seed,
+            self.graph,
+            leidenalg.RBConfigurationVertexPartition,
+            resolution_parameter=resolution,
+            weights="weight",
+            seed=seed,
         )
         return groups.membership
 
@@ -79,7 +87,7 @@ class Network:
         return dict(zip(self.names, groups, strict=True))
 
     def ranked(self, scores: dict[str, float], **columns: dict) -> tuple[list[dict], dict]:
-        keys = sorted(scores, key=lambda k: (-scores[k], k))[:self.query.top_n]
+        keys = sorted(scores, key=lambda k: (-scores[k], k))[: self.query.top_n]
         return [
             {"account": k, "score": float(scores[k]), **{n: col[k] for n, col in columns.items()}}
             for k in keys

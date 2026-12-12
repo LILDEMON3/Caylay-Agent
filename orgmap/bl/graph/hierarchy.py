@@ -3,10 +3,10 @@
 from collections import Counter, defaultdict
 from math import ceil
 
-import networkx as nx
+import networkx as nx  # type: ignore[import-untyped]
 import numpy as np
-from scipy import sparse
-from scipy.sparse.linalg import cg
+from scipy import sparse  # type: ignore[import-untyped]
+from scipy.sparse.linalg import cg  # type: ignore[import-untyped]
 
 from orgmap.bl.graph.membership import pagerank
 from orgmap.bl.graph.network import Network, Output
@@ -22,7 +22,7 @@ def _solve(matrix: sparse.csr_matrix, rhs: np.ndarray) -> np.ndarray:
     return solution
 
 
-def spring_scores(net: Network, *, significance: bool) -> tuple[dict[str,float], float | None]:
+def spring_scores(net: Network, *, significance: bool) -> tuple[dict[str, float], float | None]:
     if not net.data.edges:
         return dict.fromkeys(net.names, 0.0), None
     adj = net.matrix
@@ -44,7 +44,7 @@ def spring_scores(net: Network, *, significance: bool) -> tuple[dict[str,float],
             counts = pairs.data.astype(np.int64)
             flows = 2 * rng.binomial(counts, 0.5) - counts
         else:
-            flows = rng.choice([-1,1], size=len(pairs.data)) * pairs.data
+            flows = rng.choice([-1, 1], size=len(pairs.data)) * pairs.data
         null_rhs = np.zeros(len(net.names))
         np.add.at(null_rhs, pairs.row, flows)
         np.add.at(null_rhs, pairs.col, -flows)
@@ -60,18 +60,18 @@ def springrank(net: Network) -> Output:
 
 def powerrank(net: Network) -> Output:
     if not net.data.edges:
-        return [], {"reason":"No weighted dialogue acts in scope"}
+        return [], {"reason": "No weighted dialogue acts in scope"}
     return net.ranked(pagerank(net, power=True))
 
 
 def contact_profile(net: Network) -> Output:
     if net.starter is None:
         raise ValueError("Contact profiles require the corresponding starter graph")
-    starter = Network(net.starter, net.query.model_copy(update={"layer":"starter"}), net.config)
+    starter = Network(net.starter, net.query.model_copy(update={"layer": "starter"}), net.config)
     ranks, _ = spring_scores(starter, significance=False)
     ordered = sorted(ranks.values(), reverse=True)
-    threshold = ordered[ceil(len(ordered) * net.config.high_rank_fraction)-1] if ordered else 0
-    contacts: dict[str,list[Edge]] = defaultdict(list)
+    threshold = ordered[ceil(len(ordered) * net.config.high_rank_fraction) - 1] if ordered else 0
+    contacts: dict[str, list[Edge]] = defaultdict(list)
     for e in net.data.edges:
         contacts[e.src].append(e)
     seeds = set(net.data.seeds)
@@ -81,16 +81,18 @@ def contact_profile(net: Network) -> Output:
         count = max(1, len(edges))
         calls = sum(e.n for e in edges)
         profiles[name] = {
-            "communities":dict(Counter(str(net.communities[e.dst]) for e in edges)),
-            "seed_fraction":sum(e.dst in seeds for e in edges)/count,
-            "high_rank_fraction":sum(ranks[e.dst] > 0 and ranks[e.dst] >= threshold for e in edges)/count,
-            "mean_call_minutes":sum(e.minutes for e in edges)/calls if calls else None,
+            "communities": dict(Counter(str(net.communities[e.dst]) for e in edges)),
+            "seed_fraction": sum(e.dst in seeds for e in edges) / count,
+            "high_rank_fraction": sum(ranks[e.dst] > 0 and ranks[e.dst] >= threshold for e in edges)
+            / count,
+            "mean_call_minutes": sum(e.minutes for e in edges) / calls if calls else None,
         }
-    return net.ranked({k:len(contacts[k]) for k in profiles}, profile=profiles)
+    return net.ranked({k: len(contacts[k]) for k in profiles}, profile=profiles)
 
 
-def edmonds_tree(managers: list[ManagerEdge], root_threshold: float=0.0,
-                 accounts: list[str] | None=None) -> dict[str,str | None]:
+def edmonds_tree(
+    managers: list[ManagerEdge], root_threshold: float = 0.0, accounts: list[str] | None = None
+) -> dict[str, str | None]:
     """The virtual root competes with each manager, including inside a cycle."""
     names = set(accounts or [])
     for edge in managers:
@@ -99,22 +101,23 @@ def edmonds_tree(managers: list[ManagerEdge], root_threshold: float=0.0,
         return {}
     root = object()
     graph = nx.DiGraph()
-    graph.add_weighted_edges_from((root,name,root_threshold) for name in sorted(names))
-    for edge in sorted(managers, key=lambda e:(e.manager,e.report,e.weight)):
+    graph.add_weighted_edges_from((root, name, root_threshold) for name in sorted(names))
+    for edge in sorted(managers, key=lambda e: (e.manager, e.report, e.weight)):
         if edge.manager != edge.report and edge.weight > root_threshold:
             graph.add_edge(edge.manager, edge.report, weight=edge.weight)
     tree = nx.maximum_spanning_arborescence(graph)
-    return {b:None if a is root else a for a,b in tree.edges}
+    return {b: None if a is root else a for a, b in tree.edges}
 
 
 def manager_ranking(net: Network) -> Output:
     parents = edmonds_tree(net.query.managers, net.query.root_threshold)
-    weights: dict[tuple[str,str],float] = {}
+    weights: dict[tuple[str, str], float] = {}
     for e in net.query.managers:
-        key = e.manager,e.report
-        weights[key] = max(weights.get(key, e.weight),e.weight)
-    values = {k:weights[p,k] if p is not None else net.query.root_threshold
-              for k,p in parents.items()}
+        key = e.manager, e.report
+        weights[key] = max(weights.get(key, e.weight), e.weight)
+    values = {
+        k: weights[p, k] if p is not None else net.query.root_threshold for k, p in parents.items()
+    }
     return net.ranked(values, manager=parents)
 
 
@@ -126,6 +129,6 @@ def betweenness(net: Network) -> Output:
     size = min(net.config.sample, n)
     sources = rng.choice(n, size=size, replace=False).tolist()
     raw = net.graph.betweenness(directed=True, sources=sources)
-    scale = n / (size * max(1,(n-1)*(n-2)))
-    rows, _ = net.ranked({k:raw[i]*scale for k,i in net.index.items()})
-    return rows, {"sample_size":size}
+    scale = n / (size * max(1, (n - 1) * (n - 2)))
+    rows, _ = net.ranked({k: raw[i] * scale for k, i in net.index.items()})
+    return rows, {"sample_size": size}

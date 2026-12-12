@@ -5,7 +5,13 @@ from pathlib import Path
 from typing import Annotated, Literal, Self
 
 from pydantic import (
-    AwareDatetime, BaseModel, ConfigDict, Field, JsonValue, SecretStr, model_validator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    SecretStr,
+    model_validator,
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
 

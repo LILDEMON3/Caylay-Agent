@@ -4,8 +4,17 @@ from collections.abc import Iterable, Iterator
 from typing import Protocol
 
 from orgmap.shared.models.ingestion import (
-    Account, Batch, Checkpoint, Conversation, IngestionSettings, Page, Progress, Segment,
-    Source, SyncPlan, Transcript,
+    Account,
+    Batch,
+    Checkpoint,
+    Conversation,
+    IngestionSettings,
+    Page,
+    Progress,
+    Segment,
+    Source,
+    SyncPlan,
+    Transcript,
 )
 from orgmap.shared.models.scope import RunScope
 
@@ -47,7 +56,9 @@ class SourceStore(Protocol):
 
 
 class SyncStore(Protocol):
-    def begin(self, source: Source, batch_id: str, accounts: list[str], plan: SyncPlan) -> Checkpoint: ...
+    def begin(
+        self, source: Source, batch_id: str, accounts: list[str], plan: SyncPlan
+    ) -> Checkpoint: ...
 
     def save_page(self, state: Checkpoint, page: Page) -> list[str]: ...
 
@@ -61,6 +72,8 @@ class SyncStore(Protocol):
 
     def target(self, key: str, conversation_id: str) -> Conversation | None: ...
 
-    def save_transcript(self, state: Checkpoint, raw: Transcript, segments: list[Segment]) -> None: ...
+    def save_transcript(
+        self, state: Checkpoint, raw: Transcript, segments: list[Segment]
+    ) -> None: ...
 
     def finish(self, state: Checkpoint) -> None: ...

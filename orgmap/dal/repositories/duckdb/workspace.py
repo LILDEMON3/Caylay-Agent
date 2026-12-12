@@ -45,7 +45,7 @@ class VolumeWorkspace:
     @contextmanager
     def connect(self, scope: RunScope) -> Iterator[duckdb.DuckDBPyConnection]:
         """Close on every exit for failover. Uncommitted changes roll back on close."""
-        config = {
+        config: dict[str, str | bool | int | float | list[str]] = {
             "threads": str(self._settings.workspace_threads),
             "memory_limit": f"{self._settings.workspace_memory_mb}MB",
             "enable_external_access": "false",

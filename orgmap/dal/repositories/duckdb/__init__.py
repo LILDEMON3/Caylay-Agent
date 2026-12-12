@@ -1,0 +1,1 @@
+"""Tier: DAL · DuckDB analytics."""

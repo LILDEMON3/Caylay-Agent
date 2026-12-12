@@ -1,0 +1,19 @@
+"""Tier: Cross-cutting · Let services trace operations without importing an exporter."""
+
+from contextlib import AbstractContextManager, nullcontext
+from typing import Protocol
+
+
+class Tracer(Protocol):
+    """Keep trace ownership and error reporting inside the configured provider."""
+
+    def span(self, name: str) -> AbstractContextManager[str | None]:
+        """Yield the enclosing trace ID so records can link to the full operation."""
+        ...
+
+
+class DisabledTracer:
+    """Preserve the same control flow when operators explicitly turn tracing off."""
+
+    def span(self, name: str) -> AbstractContextManager[None]:
+        return nullcontext()

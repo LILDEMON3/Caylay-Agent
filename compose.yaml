@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a local administrator password in .env}
+      POSTGRES_DB: ${ORGMAP_REGISTRY_DATABASE:-orgmap_registry}
+      ORGMAP_REGISTRY_USER: ${ORGMAP_REGISTRY_USER:-orgmap}
+      ORGMAP_REGISTRY_PASSWORD: ${ORGMAP_REGISTRY_PASSWORD:?Set a local registry password in .env}
+    ports:
+      - "127.0.0.1:${ORGMAP_REGISTRY_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./local-registry.sql:/docker-entrypoint-initdb.d/00-registry.sql:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$ORGMAP_REGISTRY_PASSWORD" psql -h 127.0.0.1
+          -U "$$ORGMAP_REGISTRY_USER" -d "$$POSTGRES_DB" -c 'SELECT 1' >/dev/null
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:

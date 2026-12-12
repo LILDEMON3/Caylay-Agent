@@ -1,0 +1,39 @@
+[importlinter]
+root_package = orgmap
+
+[importlinter:contract:layers]
+name = Dependencies flow down from application wiring
+type = layers
+layers =
+    orgmap.app
+    orgmap.presentation
+    orgmap.bl
+    orgmap.dal
+    orgmap.shared
+
+[importlinter:contract:no-shortcut]
+name = Presentation reaches storage through business services
+type = forbidden
+source_modules = orgmap.presentation
+forbidden_modules = orgmap.dal
+allow_indirect_imports = true
+
+[importlinter:contract:ports]
+name = Business logic and DAL interfaces stay independent of concrete adapters
+type = forbidden
+source_modules =
+    orgmap.bl
+    orgmap.dal.interfaces
+forbidden_modules =
+    orgmap.dal.repositories
+    orgmap.dal.gateways
+    orgmap.dal.migrations
+
+[importlinter:contract:services]
+name = Each business package exposes only its service module
+type = protected
+protected_modules = orgmap.bl.*
+allowed_importers = orgmap.app
+ignore_imports = orgmap.** -> orgmap.bl.*.service
+# During scaffolding there are no service consumers yet.
+unmatched_ignore_imports_alerting = none

@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.ruff_cache/
+.import_linter_cache/
+.env
+.env.*
+!.env.example
+*.duckdb
+*.duckdb.wal
+.uv-cache/

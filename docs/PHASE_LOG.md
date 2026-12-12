@@ -1,0 +1,133 @@
+# Phase log
+
+## 2026-12-12 · Phase 0 in progress · Step 0.1 approved
+
+Created the tiered package layout, locked development tools and lint command.
+Run `make lint` from the project root. Expect Ruff formatting and lint checks to
+pass, mypy to report no issues, and Import Linter to keep four contracts.
+There are no application imports or running services at this checkpoint.
+
+## 2026-12-12 · Phase 0 in progress · Step 0.2 approved
+
+Added validated process settings, an explicit configuration exception and immutable
+organization and run scopes. Run `make lint` and the [manual settings check](CONFIG.md).
+The API and worker are still pending. Step 0.3 covers logging and tracing interfaces.
+
+## 2026-12-12 · Phase 0 in progress · Step 0.3 approved
+
+Added structured stdout events, scoped identifiers and a tracing interface with
+a disabled implementation. External Opik export and startup wiring are pending.
+Run `make lint` and try this from the project root after installing dependencies.
+
+```sh
+.venv/bin/python - <<'PY'
+import structlog
+from orgmap.shared.config import load_settings
+from orgmap.shared.logging import configure_logging, log_context
+from orgmap.shared.tracing import DisabledTracer
+
+settings = load_settings()
+configure_logging(settings.log_level, allow_transcripts=settings.log_transcripts)
+log = structlog.get_logger()
+with DisabledTracer().span("configuration") as trace_id:
+    with log_context(stage="configuration", trace_id=trace_id):
+        log.info("settings.loaded", outcome="success")
+log.info("review.complete")
+PY
+```
+
+At the default INFO level, expect two JSON lines. Only the first has a stage.
+Neither has a trace ID because the disabled exporter creates no trace.
+
+## 2026-12-12 · Phase 0 in progress · Step 0.4 approved
+
+Defined ten store protocols and a separate analytics reader, registered backend
+descriptions and added a configuration preflight. Run `make lint` and then
+inspect the plan from the project root.
+
+```sh
+.venv/bin/python - <<'PY'
+from orgmap.app.container import plan_storage
+from orgmap.shared.config import load_settings
+
+for store, backend in plan_storage(load_settings()).items():
+    print(store, backend.dialect)
+PY
+```
+
+With the defaults expect ten lines. Edges use duckdb and the other nine use
+postgresql. To see an intentional failure without modifying the local settings,
+run the following command.
+
+```sh
+ORGMAP_STORES__QUEUE=duckdb .venv/bin/python -c 'from orgmap.app.container import plan_storage; from orgmap.shared.config import load_settings; plan_storage(load_settings())'
+```
+
+Expect a ConfigurationError reporting the missing row lock capability.
+These checks operate on declarations. No database drivers or connections are
+involved. Step 0.5 will introduce local PostgreSQL and connection management.
+
+## 2026-12-12 · Phase 0 in progress · Step 0.5 approved
+
+Centralized constants and added local Compose, limited registry login,
+bounded connection pools, trusted organization routes and transaction-local
+schema selection. See the [manual PostgreSQL demo](RUNBOOK.md).
+
+Verified live registry access, session reuse after rollback and restoration
+of search_path on PostgreSQL 16.16. There are no organization databases in
+this environment yet. Cross-organization and cross-schema isolation still
+need live verification. No migrations or organization provisioning ran.
+
+## 2026-12-12 · Phase 0 · Step 0.5 review changes
+
+Moved both routing statements to postgres/sql and exposed pool controls.
+Verified rollback and two simultaneous live registry checkouts with a pool
+size of one and one overflow slot. Negative overflow was rejected.
+See [configuration](CONFIG.md) and the [manual demo](RUNBOOK.md).
+
+## 2026-12-12 · Step 0.6 · DDL proposed for review
+
+See [the schema draft](SCHEMA.md). No migrations have been implemented or applied.
+
+## 2026-12-12 · Step 0.6.1 approved
+
+Alembic can inspect the registry and select the two revision histories.
+Run `make lint` and the [registry inspection](RUNBOOK.md#inspect-migration-history).
+Confirmed an incorrect schema was rejected. Directly exercised the advisory
+lock SQL across concurrent registry transactions. The empty upgrade path left
+the registry unchanged. No revision files exist yet. Step 0.6.2 adds the
+organizations table and registry grants.
+
+Step 0.6.1 review moved Alembic context handling to migration_context.py.
+The standard env.py entry point delegates to run_schema_command().
+
+## 2026-12-12 · Step 0.6.2 ready for review
+
+Applied r0001_organizations twice on the local registry. The second upgrade
+kept the same revision. The runtime login read the empty table and PostgreSQL
+denied a zero-row UPDATE. See the [registry upgrade](RUNBOOK.md#registry-upgrade)
+for setup, invocation and inspection. No organization databases were provisioned.
+
+## 2026-12-12 · Step 0.6.2 approved · Migration CLI review
+
+See [CLI commands](MIGRATIONS.md). Verified registry history, heads, current and
+an idempotent upgrade on local PostgreSQL. Generated revisions in temporary copies.
+Verified rejection of incomplete rollback and organization arguments. No live
+downgrade ran. No organization was available for live organization operations.
+
+## 2026-12-12 · Step 0.6.3 ready for review
+
+Moved the [migration CLI](MIGRATIONS.md) to orgmap.app.cli.migrate and added
+o0001_run_storage. On a disposable PostgreSQL 16 instance, upgraded empty
+test and prod schemas independently, repeated upgrades, checked read access
+and cross-schema denials, and rolled back a downgrade. A mismatched role caused
+the migration transaction to roll back. No organization records were created.
+Registry-backed end-to-end verification awaits manual registration.
+
+## 2026-12-12 · Step 0.6.3 approved · Step 0.6.4 ready for review
+
+Added the [organization CLI](ORGANIZATIONS.md) and registry-backed runtime
+routing. Run `make lint` and the guide's inspection commands. Local PostgreSQL
+prepared all five new statements. The CLI listed zero organizations and the
+registry remained at r0001_organizations. No organization rows were inserted.
+Activation and cross-organization verification await real provisioned databases.

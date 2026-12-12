@@ -1,0 +1,28 @@
+# Orgmap
+
+Phase 0 includes the package layout, [settings](docs/CONFIG.md), logging,
+storage interfaces and a local PostgreSQL registry. See the
+[runbook](docs/RUNBOOK.md) to start the database and inspect a pooled connection.
+The API and worker come later.
+
+See the [migration CLI](docs/MIGRATIONS.md) to inspect, create, apply or roll back revisions.
+
+See the [organization CLI](docs/ORGANIZATIONS.md) to register, verify or disable database routes.
+
+## Review the scaffold
+
+From the project root with Python 3.12, uv and Make installed, run
+
+```sh
+make lint
+```
+
+The first run installs the locked development tools into a local virtual environment.
+Make defaults the uv cache to this directory's ignored `.uv-cache/` for read-only
+home directories. Set `UV_CACHE_DIR` to reuse an existing cache.
+
+Start with [the architecture](docs/ARCHITECTURE.md), then review
+`.importlinter`, `pyproject.toml` and `Makefile`. Package initializers contain
+only tier labels. The generated `uv.lock` records exact transitive dependencies.
+
+See the [phase log](docs/PHASE_LOG.md) and [decision history](docs/DECISIONS.md).

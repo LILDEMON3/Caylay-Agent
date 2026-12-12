@@ -1,0 +1,1 @@
+"""Tier: DAL · PostgreSQL storage."""

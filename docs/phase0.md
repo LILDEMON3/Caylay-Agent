@@ -23,7 +23,7 @@ network. Run operators on the same network when host-side DNS differs.
 docker compose config --quiet
 docker compose up --build -d --wait api worker
 docker compose logs --tail=30 worker
-curl -fsS http://127.0.0.1:8000/api/v1/health
+curl -fsS http://127.0.0.1:3010/api/v1/health
 ```
 
 Health returns `{"status":"ok","registry":"ok"}`. A 503 means the registry
@@ -78,7 +78,7 @@ three fields. Read the key into a shell variable without echoing it. These Bash
 commands send the header over standard input.
 
 ```bash
-BASE=http://127.0.0.1:8000/api/v1
+BASE=http://127.0.0.1:3010/api/v1
 read -rsp 'Client key ' API_KEY
 printf '\n'
 orgmap_request() {
@@ -164,7 +164,7 @@ Run creation itself allocates a fresh UUID on every request.
 | `ORGMAP_TRACING__PROVIDER` | disabled | Set to `opik` for explicit export |
 | `ORGMAP_TRACING__URL` | unset | Required self-hosted Opik API URL when enabled |
 | `ORGMAP_TRACING__PROJECT` | orgmap | Opik project |
-| `HTTP_PORT` | 8000 | Host-side Compose port |
+| `HTTP_PORT` | 3010 | Host-side Compose port |
 
 Opik runs externally. The Python SDK creates a root job trace and nested
 stage spans with scoped metadata. Look up the job's `trace_id` in the selected

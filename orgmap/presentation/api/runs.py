@@ -38,7 +38,7 @@ def create_run(
     scope: OrganizationDep,
     pipeline: PipelineDep,
     response: Response,
-    defer: bool = False,
+    defer: bool = True,
 ) -> CreatedRun:
     if defer:
         response.status_code = status.HTTP_201_CREATED

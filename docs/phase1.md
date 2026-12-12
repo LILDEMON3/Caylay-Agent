@@ -51,3 +51,9 @@ curl -fsS -H "X-API-Key: $KEY" "$BASE/messages/$CONVERSATION_ID:0?radius=3"
 ```
 
 Expect two bindings and a job receipt. After completion, compare counts to distinct conversations in the window and check a URL-encoded conversation ID from your data. Compare its first four segments against the source. Repeat sync and confirm counts remain stable. For recovery, interrupt the worker on a test run after a page completes. Once its lease is reclaimed, the cursor should continue from the last committed page. Errors on malformed rows require correcting the export or adapter. No real provider, export, failover or throughput has been validated in this checkout.
+
+The API defers processing by default. Bind sources before requesting
+`POST .../stages/pipeline`. Supply a new `?sync_key=` value on `POST .../sync`
+to start an incremental pass. The optional Idempotency-Key header applies to
+the submission itself. A fresh header with the original sync key resumes
+previous cursors after a failed job.

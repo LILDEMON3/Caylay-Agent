@@ -137,3 +137,9 @@ Activation and cross-organization verification await real provisioned databases.
 Locked lint passed. FastAPI health returned ok from the local registry. Applied empty registry, test and prod schemas in an isolated PostgreSQL 16 instance and verified both runtime grants. Prepared 32 PostgreSQL statements and four DuckDB edge queries. The live registry has no organizations. Queue processing and cross-organization checks require operator-supplied data.
 
 See [phase 0 review and manual checks](API.md).
+
+## 2026-12-12 · Phase 1 · Canonical ingestion
+
+OpenAPI lists 12 paths. The locked environment passed lint. Source replay, restart and direction reconciliation still need user exports.
+
+See [phase 1 review and manual checks](phase1.md).

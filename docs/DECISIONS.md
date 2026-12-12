@@ -147,3 +147,9 @@ disable. The cost is a registry round trip and dependency for each transaction.
 PostgreSQL row locks coordinate job and run ownership. A second lock on the shared filesystem serializes per-run DuckDB access. Recheck the lease under a row lock before publishing intermediate work. Expiration keeps final results and uses a longer recovery window after failures.
 
 See [phase 0 review and manual checks](API.md).
+
+## 2026-12-12 · Phase 1 · Canonical ingestion
+
+Source bindings and cursors live in the run workspace. Each page commits with its cursor. Defer job creation while an operator attaches real source references.
+
+See [phase 1 review and manual checks](phase1.md).

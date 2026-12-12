@@ -2,13 +2,15 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query
 
 from orgmap.bl.ingestion import service
-from orgmap.presentation.api.auth import RunDep
+from orgmap.presentation.api.auth import PipelineDep, RunDep
 from orgmap.shared import ingestion_constants as defaults
+from orgmap.shared.constants import QueueDefaults
 from orgmap.shared.errors import ConfigurationError
 from orgmap.shared.models.ingestion import Account, Batch, Conversation, Progress, Segment, Source
+from orgmap.shared.models.jobs import Enqueued
 
 Limit = Annotated[int, Query(ge=1, le=defaults.MAX_PAGE_SIZE)]
 Offset = Annotated[int, Query(ge=0)]
@@ -30,6 +32,21 @@ def router(ingestion: service.IngestionService) -> APIRouter:
     @routes.get("/sources")
     def sources(scope: RunDep) -> list[Source]:
         return ingestion.sources(scope)
+
+    @routes.post("/sync", status_code=202)
+    def sync(
+        scope: RunDep,
+        pipeline: PipelineDep,
+        sync_key: Annotated[str | None, Query(pattern=defaults.REFERENCE)] = None,
+        work_key: Annotated[
+            str | None,
+            Header(alias="Idempotency-Key", min_length=1, max_length=QueueDefaults.MAX_WORK_KEY),
+        ] = None,
+    ) -> Enqueued:
+        """Separate replay of a submission from resuming an ingestion cursor."""
+        return pipeline.enqueue(
+            scope, "ingest", {"sync_key": sync_key} if sync_key else {}, work_key
+        )
 
     @routes.get("/sync/status")
     def progress(scope: RunDep, offset: Offset = 0, limit: Limit = defaults.PAGE_SIZE) -> Progress:

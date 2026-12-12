@@ -97,3 +97,7 @@ class PostgresQueue:
         values = dict(_params(lease), stage=stage, attempt=lease.attempts, status=status)
         with self.executing(lease), self._db.organization(lease.scope) as conn:
             conn.execute(statement(sql.JOB_PROGRESS), values)
+
+    def completed_stages(self, lease: JobLease) -> set[str]:
+        with self.executing(lease), self._db.organization(lease.scope) as conn:
+            return set(conn.scalars(statement(sql.JOB_COMPLETED_STAGES), _params(lease)))

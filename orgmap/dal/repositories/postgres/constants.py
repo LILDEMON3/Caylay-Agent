@@ -46,3 +46,4 @@ DUE_CLEANUP: Final = SQL_DIR / "due_cleanup.sql"
 LOCK_CLEANUP: Final = SQL_DIR / "lock_cleanup.sql"
 FINISH_CLEANUP: Final = SQL_DIR / "finish_cleanup.sql"
 CLEANUP_BATCH: Final = 100
+JOB_COMPLETED_STAGES: Final = SQL_DIR / "job_completed_stages.sql"

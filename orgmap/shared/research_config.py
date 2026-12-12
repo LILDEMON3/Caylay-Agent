@@ -19,3 +19,4 @@ class ResearchPolicy(BaseSettings):
     similarity_threshold: float = Field(default=0.9, gt=0, le=1)
     argument_weight: float = Field(default=1, gt=0)
     pair_weight: float = Field(default=1, gt=0)
+    sql_timeout: float = Field(default=15, gt=0, le=60)

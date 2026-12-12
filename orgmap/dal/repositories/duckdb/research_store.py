@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import cache
 from pathlib import Path
+from threading import Timer
 
 import duckdb
 
@@ -41,6 +42,18 @@ class DuckResearch:
     def transaction(self, scope: RunScope) -> Iterator[ResearchSession]:
         with self.workspace.connect(scope) as conn:
             yield Session(conn)
+
+    def view(self, scope: RunScope, name: str, timeout: float) -> list[Data]:
+        if not name.startswith("v_"):
+            raise ValueError("Expected a registered view")
+        with self.workspace.connect(scope, read_only=True) as conn:
+            timer = Timer(timeout, conn.interrupt)
+            timer.start()
+            try:
+                return Session(conn).rows(name)
+            finally:
+                timer.cancel()
+                timer.join()
 
     def audit(self, scope: RunScope, **params: object) -> None:
         # A rejected write rolls back. Its audit entry still needs a commit.

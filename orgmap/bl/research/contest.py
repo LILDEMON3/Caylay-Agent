@@ -1,7 +1,6 @@
 """Tier: BL · Stage 7 keeps model judgments separate from reproducible contest arithmetic."""
 
 import json
-from collections import Counter
 from hashlib import sha256
 from itertools import combinations
 
@@ -49,7 +48,7 @@ class Review:
         data: Data,
         policy: ResearchPolicy,
     ) -> Data:
-        arguments = []
+        arguments: list[Data] = []
         for manager in candidates:
             context = dict(report=person, manager=manager, evidence=data)
             case = self.ask(scope, "advocate", context, Advocacy)
@@ -60,7 +59,7 @@ class Review:
                 except ResearchError:
                     arguments.append({"manager": manager, "rejected": "quote_not_found"})
                     continue
-                point = dict(
+                point: Data = dict(
                     manager=manager,
                     argument=argument.argument,
                     evidence=evidence,
@@ -85,7 +84,7 @@ class Review:
         arguments: list[Data],
         policy: ResearchPolicy,
     ) -> Data:
-        scores: Counter[str] = Counter(dict.fromkeys(candidates, 0))
+        scores = dict.fromkeys(candidates, 0.0)
         surviving = [a for a in arguments if a.get("score", 0) > 0]
         for point in surviving:
             scores[point["manager"]] += point["score"]
@@ -102,7 +101,7 @@ class Review:
                     raise ResearchError("Pairwise judge returned an unsupported manager")
                 scores[result.winner] += policy.pair_weight
             comparisons.append(dict(pair=pair, **result.model_dump()))
-        best = scores.most_common(2)
+        best = sorted(scores.items(), key=lambda item: item[1], reverse=True)[:2]
         winner = best[0][0] if len(best) == 2 and best[0][1] > best[1][1] else None
         strong = any(a["signal"] in CONTEST_SIGNALS and a["manager"] == winner for a in surviving)
         return dict(

@@ -52,6 +52,10 @@ class PostgresRuns:
         self._recovery_ttl = recovery_ttl
         self._db = db
 
+    def check_route(self, scope: OrganizationScope) -> None:
+        with self._db.organization(scope):
+            pass
+
     def health(self) -> bool:
         with self._db.registry() as conn:
             return conn.scalar(statement(sql.REGISTRY_HEALTH)) == 0

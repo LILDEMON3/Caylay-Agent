@@ -27,6 +27,9 @@ class PipelineService:
         self._stages = tuple(stages)
         self._max_attempts = max_attempts
 
+    def require_active(self, scope: OrganizationScope) -> None:
+        self._runs.check_route(scope)
+
     def health(self) -> bool:
         return self._runs.health()
 

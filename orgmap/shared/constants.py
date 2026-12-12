@@ -113,3 +113,11 @@ class WorkspaceDefaults:
     EDGE_BATCH_SIZE: Final = 2048
     TTL_SECONDS: Final = 604800
     RECOVERY_SECONDS: Final = 2592000
+
+
+class ApiDefaults:
+    PREFIX: Final = "/api/v1"
+    KEY_HEADER: Final = "X-API-Key"
+    KEYS_FILE: Final = "config/api_keys.toml"
+    DIGEST_PATTERN: Final = "^[a-f0-9]{64}$"
+    TITLE: Final = "Orgmap"

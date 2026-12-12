@@ -47,6 +47,8 @@ class RunStore(Protocol):
 
     def health(self) -> bool: ...
 
+    def check_route(self, scope: OrganizationScope) -> None: ...
+
 
 class WorkerQueue(QueueStore[JobRequest, JobLease], Protocol):
     """Keep worker discovery, fencing and durable progress behind the queue port."""

@@ -22,6 +22,7 @@ class Draft(BaseModel):
 
 
 class Version(Draft):
+    active: bool = False
     version_id: UUID = Field(default_factory=uuid4)
     parent_id: UUID | None = None
     base_id: UUID | None = None

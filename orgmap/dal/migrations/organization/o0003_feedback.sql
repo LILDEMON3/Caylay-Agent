@@ -8,11 +8,12 @@ CREATE TABLE versions (
     base_id uuid,
     diff text NOT NULL,
     status text NOT NULL CHECK (status IN ('draft','test','prod','retired')),
+    active boolean NOT NULL DEFAULT false,
     created_by text NOT NULL CHECK (created_by IN ('human','gepa','builtin','library')),
     metrics jsonb NOT NULL,
     created_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
-CREATE UNIQUE INDEX current_version ON versions(kind,name) WHERE status IN ('test','prod');
+CREATE UNIQUE INDEX current_version ON versions(kind,name) WHERE active;
 CREATE TABLE version_events (
     event_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     version_id uuid NOT NULL REFERENCES versions,
@@ -36,4 +37,4 @@ CREATE TABLE ratings (
 );
 CREATE INDEX rating_targets ON ratings(run_id,snapshot_id,target_type,target_id,rater,created_at);
 GRANT SELECT, INSERT ON ratings, versions, version_events TO {runtime_role};
-GRANT UPDATE (status) ON versions TO {runtime_role};
+GRANT UPDATE (status, active) ON versions TO {runtime_role};

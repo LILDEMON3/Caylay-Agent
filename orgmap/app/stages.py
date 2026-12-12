@@ -4,7 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from orgmap.app import ingestion
+from orgmap.app import ingestion, preparation
 from orgmap.app.runtime import pipeline_service
 from orgmap.app.storage import build_workspace
 from orgmap.bl.pipeline.worker import StageHandler
@@ -20,8 +20,13 @@ def handlers(db: PostgresConnections, settings: Settings) -> dict[str, StageHand
         pipeline.require_run(scope)
 
     workspace = build_workspace(db, settings)
-    return {"check_run": check_run, "ingest": ingestion.build_handler(workspace)}
+    return {
+        "check_run": check_run,
+        "ingest": ingestion.build_handler(workspace),
+        "prepare": preparation.build_handler(workspace),
+    }
 
 
 def routers(db: PostgresConnections, settings: Settings) -> list[APIRouter]:
-    return [ingestion.build_router(build_workspace(db, settings))]
+    workspace = build_workspace(db, settings)
+    return [ingestion.build_router(workspace), preparation.build_router(workspace)]

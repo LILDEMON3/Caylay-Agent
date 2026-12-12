@@ -143,3 +143,9 @@ See [phase 0 review and manual checks](API.md).
 OpenAPI lists 12 paths. The locked environment passed lint. Source replay, restart and direction reconciliation still need user exports.
 
 See [phase 1 review and manual checks](phase1.md).
+
+## 2026-12-12 · Phase 2 · Preparation
+
+Locked lint and OpenAPI generation passed with 16 paths. Chronological replay awaits real sessions.
+
+See [phase 2 review and manual checks](phase2.md).

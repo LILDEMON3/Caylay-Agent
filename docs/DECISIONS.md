@@ -153,3 +153,9 @@ See [phase 0 review and manual checks](API.md).
 Source bindings and cursors live in the run workspace. Each page commits with its cursor. Defer job creation while an operator attaches real source references.
 
 See [phase 1 review and manual checks](phase1.md).
+
+## 2026-12-12 · Phase 2 · Preparation
+
+Generate stable per-conversation message tags and persist their mapping. Order extraction by UTC batch and time, while keeping pair pages bounded for research.
+
+See [phase 2 review and manual checks](phase2.md).

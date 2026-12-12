@@ -37,6 +37,7 @@ def score(facts: list[RatedFact], target: float, snapshot: Snapshot | None = Non
 
     predicted = sum(f.question == "manager" and f.value is not None for f in facts)
     return Score(
+        accuracy=ratio(sum(f.correct for f in facts), len(facts)),
         membership_accuracy=accuracy("membership"),
         manager_precision=ratio(correct["manager"], predicted),
         manager_recall=accuracy("manager"),

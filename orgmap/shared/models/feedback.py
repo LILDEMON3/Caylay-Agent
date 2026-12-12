@@ -70,6 +70,7 @@ class Rating(Review):
 
 
 class Score(BaseModel):
+    accuracy: float | None
     membership_accuracy: float | None
     manager_precision: float | None
     manager_recall: float | None

@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from orgmap.app.container import open_runtime_databases
 from orgmap.app.runtime import pipeline_service
 from orgmap.app.stages import handlers, routers
+from orgmap.app.tracing import get_tracer
 from orgmap.presentation.api.auth import organization
 from orgmap.presentation.api.errors import configure_errors
 from orgmap.presentation.api.runs import router
@@ -32,6 +33,7 @@ def create_app() -> FastAPI:
 
         app = FastAPI(title=ApiDefaults.TITLE, lifespan=lifetime)
         app.state.keys = keys
+        app.state.tracer = get_tracer(settings)
         app.state.pipeline = pipeline_service(db, settings, handlers(db, settings))
         configure_errors(app, (SQLAlchemyError,))
         app.include_router(router, prefix=ApiDefaults.PREFIX)

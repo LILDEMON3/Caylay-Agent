@@ -121,3 +121,10 @@ class ApiDefaults:
     KEYS_FILE: Final = "config/api_keys.toml"
     DIGEST_PATTERN: Final = "^[a-f0-9]{64}$"
     TITLE: Final = "Orgmap"
+
+
+class TraceDefaults:
+    DISABLED: Final = "disabled"
+    OPIK: Final = "opik"
+    PROJECT: Final = "orgmap"
+    ANALYTICS_ENV: Final = "OPIK_ANALYTICS_ENABLE"

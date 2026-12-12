@@ -8,6 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict, SettingsError
 from orgmap.shared import constants
 from orgmap.shared.errors import ConfigurationError
 from orgmap.shared.jobs import QueueSettings
+from orgmap.shared.tracing import TraceSettings
 from orgmap.shared.types import LogLevel
 
 
@@ -54,6 +55,7 @@ class Settings(BaseSettings):
     workspace_ttl_s: int = Field(default=constants.WorkspaceDefaults.TTL_SECONDS, gt=0)
     recovery_ttl_s: int = Field(default=constants.WorkspaceDefaults.RECOVERY_SECONDS, gt=0)
     api_keys_file: Path = Path(constants.ApiDefaults.KEYS_FILE)
+    tracing: TraceSettings = Field(default_factory=TraceSettings)
     pool_size: int = Field(default=constants.DEFAULT_POOL_SIZE, gt=0)
     pool_max_overflow: int = Field(default=constants.DEFAULT_POOL_MAX_OVERFLOW, ge=0)
     pool_pre_ping: bool = constants.DEFAULT_POOL_PRE_PING

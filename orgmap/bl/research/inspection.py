@@ -54,7 +54,7 @@ class Inspection:
         for session in request.session_ids or []:
             result = self.prepare.render(scope, session)
             if result:
-                texts.append(result.text)
+                texts.append(result.rendered + "\n" + str(result.tags))
         full = "\n".join(texts)
         page_text = full[request.offset :].encode()[: request.token_cap].decode(errors="ignore")
         end = request.offset + len(page_text)

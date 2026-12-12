@@ -1,6 +1,6 @@
 CREATE VIEW IF NOT EXISTS v_pair_stats AS
 SELECT least(account_a,account_b) AS a,greatest(account_a,account_b) AS b,
-       count(DISTINCT conversation_id) AS n,sum(duration_s)/60 AS minutes,
+       count(DISTINCT conversation_id) AS n,sum(conversations.duration_s)/60 AS minutes,
        countif(starter_account=least(account_a,account_b)) AS a_started,
        countif(starter_account=greatest(account_a,account_b)) AS b_started
 FROM conversations JOIN conversation_meta USING(conversation_id)

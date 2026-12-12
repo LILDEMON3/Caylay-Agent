@@ -25,7 +25,7 @@ WITH seed_people AS (
         WHEN value='higher_echelon' THEN ['unit','function','level','reports']
         WHEN value='same_function_other_unit' THEN ['unit','function','level']
         ELSE [] END),3, (SELECT count(*) FROM claims c WHERE c.object=r.person_id
-            AND c.type IN ('manager','hierarchy') AND c.status='verified')::INTEGER
+            AND c.type IN ('reports_to','asks_permission_from','escalates_to') AND c.status='verified')::INTEGER
         FROM relations r JOIN persons USING(person_id) WHERE merged_into IS NULL
 )
 INSERT INTO work_queue(person_id,question,round,priority)

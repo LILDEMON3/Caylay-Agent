@@ -21,7 +21,7 @@ def query(name: str) -> str:
 
 
 class Session:
-    def __init__(self, conn: duckdb.DuckDBPyConnection):
+    def __init__(self, conn: duckdb.DuckDBPyConnection) -> None:
         self.conn = conn
 
     def rows(self, operation: str, **params: object) -> list[Data]:
@@ -34,7 +34,7 @@ class Session:
 
 
 class DuckResearch:
-    def __init__(self, workspace: Workspace):
+    def __init__(self, workspace: Workspace) -> None:
         self.workspace = workspace
 
     @contextmanager

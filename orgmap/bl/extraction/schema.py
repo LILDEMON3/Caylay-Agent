@@ -38,7 +38,7 @@ def output_model(catalog: Catalog) -> type[Extraction]:
             raise ConfigurationError(f"{kind} needs unique IDs including other")
         choices[kind] = Literal[ids]  # type: ignore[valid-type]
 
-    def variant(kind: str) -> Any:
+    def variant(kind: str) -> type[Claim]:
         return create_model(
             kind.title().replace("_", "") + "Claim",
             __base__=Claim,

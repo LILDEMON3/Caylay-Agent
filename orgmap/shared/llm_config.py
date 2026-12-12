@@ -44,9 +44,6 @@ class ModelSettings(BaseSettings):
     overlap: int = Field(default=2, ge=0)
     fuzzy_threshold: float = Field(default=90, gt=0, le=100)
     source_thresholds: dict[str, float] = Field(default_factory=dict)
-    contact_limit: int = Field(default=10, gt=0)
-    nearby_hours: int = Field(default=48, gt=0)
-    name_similarity: float = Field(default=0.6, gt=0, le=1)
 
     @field_validator("source_thresholds")
     @classmethod

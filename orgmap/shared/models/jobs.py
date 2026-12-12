@@ -25,6 +25,11 @@ class JobRequest(BaseModel):
     max_attempts: int = Field(ge=1, le=QueueDefaults.MAX_ATTEMPTS)
 
 
+class CreatedRun(BaseModel):
+    run_id: UUID
+    job_id: UUID | None
+
+
 class Enqueued(BaseModel):
     run_id: UUID
     job_id: UUID

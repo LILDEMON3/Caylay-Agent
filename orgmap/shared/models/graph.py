@@ -24,6 +24,8 @@ class GraphSettings(BaseSettings):
     accepted_weight: float = Field(default=c.DEFAULT_ACCEPTED_WEIGHT, gt=0, lt=1)
     damping: float = Field(default=c.DEFAULT_DAMPING, gt=0, lt=1)
     null_trials: int = Field(default=c.DEFAULT_NULL_TRIALS, gt=0)
+    hits_iterations: int = Field(default=c.DEFAULT_HITS_ITERATIONS, gt=0)
+    hits_tolerance: Positive = c.DEFAULT_HITS_TOLERANCE
     sample: int = Field(default=c.DEFAULT_SAMPLE, gt=0)
     regularization: Positive = c.DEFAULT_REGULARIZATION
     work_start: int = Field(default=c.DEFAULT_WORK_START, ge=0, le=23)

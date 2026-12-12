@@ -85,7 +85,7 @@ class PostgresVersions:
             conn.execute(statement(SQL_DIR / "version_event.sql"), params)
         return True
 
-    def list(self, scope: OrganizationScope) -> list[Version]:
+    def history(self, scope: OrganizationScope) -> list[Version]:
         with self.db.organization(scope) as conn:
             rows = conn.execute(statement(SQL_DIR / "list_versions.sql")).mappings()
             return [Version.model_validate(row) for row in rows]

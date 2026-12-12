@@ -63,7 +63,7 @@ def version_router(versions: VersionService) -> APIRouter:
 
     @api.get("/versions")
     def history(scope: OrganizationDep) -> list[Version]:
-        return versions.store.list(scope)
+        return versions.store.history(scope)
 
     @api.post("/versions", status_code=201)
     def draft(scope: OrganizationDep, body: Draft) -> Version:

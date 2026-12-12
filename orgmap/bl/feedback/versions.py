@@ -50,7 +50,7 @@ class VersionService:
     def active(self, scope: OrganizationScope) -> dict[str, str]:
         return {
             f"{v.kind}/{v.name}": str(v.version_id)
-            for v in self.store.list(scope)
+            for v in self.store.history(scope)
             if v.active and v.status == scope.env
         }
 
@@ -58,7 +58,7 @@ class VersionService:
         return next(
             (
                 v
-                for v in self.store.list(scope)
+                for v in self.store.history(scope)
                 if v.active and v.kind == kind and v.name == name and v.status == scope.env
             ),
             None,
@@ -138,7 +138,7 @@ class VersionService:
             if not rollback:
                 source = scope.model_copy(update={"env": "test"})
         version = next(
-            (v for v in self.store.list(source) if v.kind == kind and v.version_id == version_id),
+            (v for v in self.store.history(source) if v.kind == kind and v.version_id == version_id),
             None,
         )
         if version is None:

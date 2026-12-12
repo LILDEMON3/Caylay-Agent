@@ -31,7 +31,8 @@ class Grades:
                 page = db.execute(sql("conversations"), [position]).fetchall()
             if not page:
                 return
-            for position, conversation_id in page:
+            position = page[-1][0]
+            for _, conversation_id in page:
                 yield conversation_id
 
     def claims(self, scope: RunScope, conversation_id: str) -> list[RawClaim]:

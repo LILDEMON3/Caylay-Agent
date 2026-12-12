@@ -244,6 +244,10 @@ class ResearchService:
 
     def claim(self, ctx: Invocation, request: m.Batch) -> m.Result:
         with self.store.transaction(ctx.scope) as tx:
+            if ctx.actor.startswith(str(ctx.scope.run_id) + "/"):
+                assigned = tx.rows("assigned", actor=ctx.actor)
+                if assigned:
+                    return m.Result(rows=assigned)
             tx.write("queue")
             tx.write("populate", boundary=ctx.policy.boundary)
             rows = tx.rows(

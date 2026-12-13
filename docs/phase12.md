@@ -128,3 +128,30 @@ isolation, and SQL against empty PostgreSQL and DuckDB schemas. The local
 registry had no organizations. No sample data was loaded. Real run
 review, live Opik, production routing and the separate image build still
 need verification in a provisioned environment.
+
+## Evidence and mentions
+
+Open an organization and a real run, then choose **Evidence**. Use the
+dataset menu, search and page controls. **All fields and identifiers** shows
+the full record. The Message board still handles pending approvals.
+
+1. In **Claims and grades**, inspect the status, grade, strength, rejection
+   reason and aligned quotes. Compare the proposed evidence under **Raw
+   claims**. Open the conversation to check context while it is available.
+2. Search the same ID in **Findings**, **Verdicts**, **Work queue** and
+   **Subagent investigations**. Inspect assignment, report and tool details.
+   A finding or proposed claim can be wrong. Only accepted decisions enter
+   the published person facts.
+3. Compare **Live mentions** with **Candidate matches** and **Identity
+   decisions**. Similarity is a suggestion. An account match needs an
+   evidence-backed link. Inspect speaker, timing and message IDs.
+4. Switch to **Published mentions** or open **Organization tree → Published
+   mentions and account matches**. Check the count and expand all quotes.
+   In the tree view, open the linked person and compare with the report
+   downloaded for that revision. Confirm an unresolved name has no invented
+   account. The table includes single mentions as well as repeated ones.
+5. After normal cleanup, check that published mentions and the HTML report
+   still open. Working records, including rejected claims and findings, can
+   expire. The console cannot backfill earlier revisions from deleted inputs.
+
+[API reads](API.md#browse-run-evidence) · [Deployment](DEPLOYMENT.md)

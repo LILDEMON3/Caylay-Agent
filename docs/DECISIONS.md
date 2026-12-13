@@ -277,3 +277,13 @@ during critique to reduce anchoring when all roles use the same model.
   A self-contained HTML file includes a scalable image and prints without a
   document service. Rendering on demand avoids storing duplicate artifacts and
   keeps delivery independent of workspace retention.
+
+## 2026-12-13 · Mention coverage and research inspection
+
+Keep every verified mention cluster in the report. A frequency cutoff would
+hide rare references, and repeated names alone cannot establish identity.
+Use the current cluster links and approved person merges, preserve query rounds
+per account and publish a separate mention table with exact source spans.
+Keep unverified, rejected and working evidence in the expiring workspace.
+Read it through fixed paginated queries. Store final mention evidence with the
+existing per-run PostgreSQL snapshot to survive cleanup without another table.

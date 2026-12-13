@@ -48,7 +48,7 @@ cards, flags and policy. A download renders a single revision on demand. It
 needs neither the model nor the DuckDB volume. Treat downloaded files as
 sensitive transcripts. The workspace TTL cannot remove copies saved by reviewers.
 
-The HTML document has two sections. The first is a six-column table with original
+The HTML document has three sections. The first is a six-column table with original
 IDs, name, function and organization, position in the organization, manager,
 and quotes with inferences. Merged accounts share one row. A shadow without a
 supplied account uses a labeled person ID. Each fact carries its own rationale,
@@ -57,7 +57,22 @@ new quote. The UTC timestamp is the start of the cited segment, calculated
 from the conversation start and offset in seconds. An absent offset gives a
 labeled conversation start only. A segment timestamp is not a word timestamp.
 
-The second section is an embedded SVG. Managers appear above their reports.
+The second section lists every verified mention group. The count is the
+number of verified mention claims in the current cluster, including repeated
+mentions without a known account. It is not a count of distinct speakers or
+a literal word search. Each occurrence keeps its selected quote, message ID,
+conversation ID and timing. Identity decisions also carry their own quotes
+and explanation. Splits and merges affect grouping. The same spelling can
+refer to different people.
+
+An agent-confirmed account link shows the person's original IDs and whether
+each is an input account, a later expansion account or a known contact.
+A resolved shadow appears in the people table and graph even without a
+manager. Unresolved groups appear only in the mention table. Frequency or
+name similarity alone cannot place anyone on the chart. A pre-feature
+revision has no saved mention table and the report says so explicitly.
+
+The third section is an embedded SVG. Managers appear above their reports.
 Disconnected people remain visible. The separate SVG download uses the same
 layout and parent IDs. Both exports work offline. Print the HTML in landscape
 or zoom the SVG for a large hierarchy.

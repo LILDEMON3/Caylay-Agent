@@ -1,5 +1,7 @@
 # Cornucopia
 
+[Deploy or migrate Cornucopia, create PostgreSQL tables and inspect results](docs/DEPLOYMENT.md) · [Review mentions and claims](docs/phase12.md#evidence-and-mentions)
+
 [Start the React review console](docs/phase12.md) or [view the console screenshot](docs/images/cornucopia.png). The Python package and CLI continue to use `orgmap`.
 
 [Submit a run in one POST](docs/API.md#start-a-run-by-name) · [External PostgreSQL and cleanup](docs/CONFIG.md#external-postgresql-and-openshift-cleanup)

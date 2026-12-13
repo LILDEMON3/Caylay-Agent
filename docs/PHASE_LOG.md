@@ -251,3 +251,17 @@ build, all 11 assembly statements on an empty DuckDB schema, PostgreSQL registry
 connectivity and query planning, API OpenAPI media types, console forwarding
 and environment rejection. No organizations were registered. A live model run
 and visual inspection of populated downloads still require real source data.
+
+## 2026-12-13 · Mentions, evidence and deployment
+
+[Review instructions](phase12.md#evidence-and-mentions) cover the published
+mention table and 18 temporary research datasets. [Deployment](DEPLOYMENT.md)
+covers PostgreSQL setup, upgrades, table inspection and host moves.
+
+Ran both fresh bootstrap scripts on a disposable PostgreSQL 16 cluster. Applied
+the registry and both schema histories, installed agent storage and repeated
+setup. Both runtime roles passed the schema checks and the empty mention
+read. Checked 13 assembly statements and 18 evidence reads against empty
+DuckDB tables. The console build, API and proxy health checks passed. No real
+organizations, source transcripts or inference service were available for
+populated report review or actual failover testing.

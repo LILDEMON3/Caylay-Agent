@@ -104,3 +104,30 @@ rows in pages of 50. Use `POST tools/get_sources` under the same run URL with
 `claim_ids` and `msg_ids` arrays to verify the report. Both routes can expose
 sensitive evidence. Apply the same infrastructure access controls as for transcripts.
 See the [review walkthrough](phase8-1.md#manual-review-with-real-data).
+
+## Browse run evidence
+
+Under `/api/v1/{organization_id}/runs/{run_id}` the following reads accept
+`q` (literal case-insensitive search, up to 256 characters) and `offset`
+(nonnegative, starting at zero). Each page contains up to 50 rows. Protect
+request URLs in gateway logs because searches can contain private names.
+
+- `GET /mentions` reads PostgreSQL. Use `snapshot_id` from the first response
+  on later pages to keep one revision. `recorded: false` marks an older
+  revision without a mention table. An empty result with `recorded: true`
+  means no groups match. Each group's `account_rounds` maps IDs to input
+  round 0, expansion rounds or null for contacts outside the queried batches.
+- `GET /evidence/{dataset}` reads the live DuckDB workspace. The allowed
+  datasets are `claims`, `raw_claims`, `findings`, `verdicts`, `work`,
+  `investigations`, `people`, `entities`, `mentions`, `candidates`, `conversations`,
+  `segments`, `acts`, `communities`, `edges`, `metrics`, `calls` and `tools`.
+  A stage that has not produced its tables or an expired workspace can return
+  404. Results can change during ongoing research. No agent tools run on read.
+
+Use a real completed run URL in `RUN` and an existing revision UUID in `REV`.
+
+```sh
+curl -fsS "$RUN/mentions?env=test&snapshot_id=$REV"
+curl -fsS "$RUN/evidence/findings?env=test&offset=0"
+curl -fsSG "$RUN/evidence/claims?env=test" --data-urlencode "q=$PERSON_ID"
+```

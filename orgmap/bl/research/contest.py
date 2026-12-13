@@ -1,6 +1,8 @@
 """Tier: BL · Stage 7 keeps model judgments separate from reproducible contest arithmetic."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from hashlib import sha256
 from itertools import combinations
 
@@ -48,33 +50,48 @@ class Review:
         data: Data,
         policy: ResearchPolicy,
     ) -> Data:
-        arguments: list[Data] = []
-        for manager in candidates:
-            context = dict(report=person, manager=manager, evidence=data)
-            case = self.ask(scope, "advocate", context, Advocacy)
-            for argument in case.arguments:
-                try:
-                    with self.store.transaction(scope) as tx:
-                        evidence = align(tx, argument.evidence, policy.fuzzy)
-                except ResearchError:
-                    arguments.append({"manager": manager, "rejected": "quote_not_found"})
-                    continue
-                point: Data = dict(
-                    manager=manager,
-                    argument=argument.argument,
-                    evidence=evidence,
-                    signal=argument.signal,
-                )
-                review = self.ask(scope, "rebuttal", dict(report=person, point=point), Rebuttal)
-                discount = review.rebuttal_grounding * review.rebuttal_validity
-                score = review.validity * review.grounding * (1 - discount) * policy.argument_weight
-                point.update(
-                    review=review.model_dump(),
-                    score=0 if discount >= policy.rebuttal_threshold else score,
-                )
-                arguments.append(point)
+        if not candidates:
+            raise ResearchError("No manager candidates")
+        # Independent advocates can work in parallel. Preserve stable order for cancellation.
+        with ThreadPoolExecutor(
+            max_workers=min(len(candidates), getattr(policy, "parallel_investigators", 1))
+        ) as workers:
+            tasks = [
+                workers.submit(copy_context().run, self.case, scope, person, manager, data, policy)
+                for manager in candidates
+            ]
+            arguments = [point for task in tasks for point in task.result()]
         cancel_duplicates(arguments, policy.similarity_threshold)
         return self.judge(scope, person, candidates, arguments, policy)
+
+    def case(
+        self, scope: RunScope, person: str, manager: str, data: Data, policy: ResearchPolicy
+    ) -> list[Data]:
+        arguments: list[Data] = []
+        context = dict(report=person, manager=manager, evidence=data)
+        case = self.ask(scope, "advocate", context, Advocacy)
+        for argument in case.arguments:
+            try:
+                with self.store.transaction(scope) as tx:
+                    evidence = align(tx, argument.evidence, policy.fuzzy)
+            except ResearchError:
+                arguments.append({"manager": manager, "rejected": "quote_not_found"})
+                continue
+            point: Data = dict(
+                manager=manager,
+                argument=argument.argument,
+                evidence=evidence,
+                signal=argument.signal,
+            )
+            review = self.ask(scope, "rebuttal", dict(report=person, point=point), Rebuttal)
+            discount = review.rebuttal_grounding * review.rebuttal_validity
+            score = review.validity * review.grounding * (1 - discount) * policy.argument_weight
+            point.update(
+                review=review.model_dump(),
+                score=0 if discount >= policy.rebuttal_threshold else score,
+            )
+            arguments.append(point)
+        return arguments
 
     def judge(
         self,

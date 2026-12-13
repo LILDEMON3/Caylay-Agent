@@ -197,3 +197,9 @@ See [phase 9 review and manual checks](phase9.md).
 Lint and 36 API paths passed. Applied registry r0002_base and organization o0003_feedback to isolated PostgreSQL. No production promotion was performed.
 
 See [phase 10 review and manual checks](phase10.md).
+
+## 2026-12-13 · Phase 11 · Prompt optimization
+
+All 220 Python sources passed type checking and the API published 38 OpenAPI paths. Applied o0004_optimization to both isolated schemas. No model calls, trials, or promotions were run.
+
+See [phase 11 review and manual checks](phase11.md).

@@ -10,6 +10,7 @@ from orgmap.app import (
     feedback,
     graph,
     ingestion,
+    optimization,
     preparation,
     research,
     resolve,
@@ -56,6 +57,7 @@ def handlers(db: PostgresConnections, settings: Settings) -> dict[str, StageHand
         **evidence,
         "research": research.build_handler(workspace, db, expand=expand),
         "assemble": assembly.build_handler(workspace, db),
+        "optimize": optimization.build_handler(workspace, db),
     }
 
 
@@ -69,4 +71,5 @@ def routers(db: PostgresConnections, settings: Settings) -> list[APIRouter]:
         research.build_router(workspace, db),
         assembly.build_router(workspace, db),
         feedback.build_router(workspace, db),
+        optimization.build_router(workspace, db),
     ]

@@ -207,3 +207,9 @@ See [phase 9 review and manual checks](phase9.md).
 Select active versions from PostgreSQL at run creation. Reject client attempts to override server pins. Store reviewed ratings independently and gate promotions by environment.
 
 See [phase 10 review and manual checks](phase10.md).
+
+## 2026-12-13 · Phase 11 · Prompt optimization
+
+Only an explicit optimization job can start a spending trial. Bind evaluation to reviewed labels and the same provider clients with persistent budget reservations. DSPy 3.5.0 uses GEPA.
+
+See [phase 11 review and manual checks](phase11.md).

@@ -16,6 +16,13 @@ def canonicalize(inputs: AssemblyInput) -> None:
     for account in inputs.seed_rounds:
         inputs.accounts.setdefault(account, account)
     inputs.accounts = {account: final(person) for account, person in inputs.accounts.items()}
+    by_person: dict[str, dict[str, int | None]] = {}
+    for account, person in inputs.accounts.items():
+        by_person.setdefault(person, {})[account] = inputs.seed_rounds.get(account)
+    for group in inputs.mentions or []:
+        if group.person_id is not None:
+            group.person_id = final(group.person_id)
+            group.account_rounds = by_person.get(group.person_id, {})
     rounds: dict[str, int] = {}
     for account, number in inputs.seed_rounds.items():
         target = final(account)

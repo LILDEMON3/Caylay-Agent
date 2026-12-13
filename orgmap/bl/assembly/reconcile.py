@@ -30,6 +30,7 @@ def reconcile(scope: RunScope, inputs: AssemblyInput, flags: list[Flag]) -> dict
         set(inputs.seed_rounds) | set(inputs.unresolved) | {v.person_id for v in inputs.decisions}
     )
     people.update(d.value for d in inputs.decisions if d.question in {"manager", "reports"})
+    people.update(g.person_id for g in inputs.mentions or [] if g.person_id is not None)
     cards = {p: Card(person_id=p) for p in sorted(people)}
     for verdict in sorted(inputs.decisions, key=precedence):
         card = cards[verdict.person_id]

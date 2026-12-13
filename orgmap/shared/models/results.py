@@ -26,6 +26,21 @@ class Citation(BaseModel):
     speaker_account: str | None = None
 
 
+class MentionReference(Citation):
+    mention_id: str
+    surface_text: str
+
+
+class MentionGroup(BaseModel):
+    cluster_id: str
+    person_id: str | None
+    # Preserve the query round per original ID before canonicalization collapses it.
+    account_rounds: dict[str, int | None] = {}
+    references: list[MentionReference] = []
+    reasoning: str | None = None
+    evidence: list[Citation] = []
+
+
 class Decision(BaseModel):
     verdict_id: str
     person_id: str
@@ -83,6 +98,7 @@ class ChartPlan(ChartBatch):
 class AssemblyInput(BaseModel):
     # Defaults preserve the ability to open snapshots published before source enrichment.
     organization_name: str | None = None
+    mentions: list[MentionGroup] | None = None
     chart: ChartPlan | None = None
     accounts: dict[str, str] = {}
     partial_people: set[str] = set()

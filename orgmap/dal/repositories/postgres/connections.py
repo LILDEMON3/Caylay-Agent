@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import AbstractContextManager, contextmanager
+from contextvars import ContextVar
 from functools import cache
 from pathlib import Path
 
@@ -17,9 +18,10 @@ from orgmap.shared.constants import (
     TEST_SCHEMA,
     OrganizationStatus,
 )
-from orgmap.shared.errors import DatabaseRoutingError
+from orgmap.shared.errors import DatabaseRoutingError, LeaseLostError
+from orgmap.shared.models.jobs import JobLease
 from orgmap.shared.models.organization import OrganizationRecord, OrganizationRegistration
-from orgmap.shared.models.scope import OrganizationScope
+from orgmap.shared.models.scope import OrganizationScope, RunScope
 
 
 def registry_url(settings: Settings) -> URL:
@@ -119,6 +121,7 @@ class PostgresConnections:
             key = _database_key(pool.url)
             if owners.setdefault(key, scope.organization_id) != scope.organization_id:
                 raise DatabaseRoutingError("Database endpoint assigned to multiple owners")
+        self._lease: ContextVar[JobLease | None] = ContextVar("job_lease", default=None)
         self._registry = registry
         self._routes = dict(routes)
 
@@ -137,6 +140,31 @@ class PostgresConnections:
             raise DatabaseRoutingError("Organization and environment have no configured route")
         with _transaction(pool, key.env) as connection:
             yield connection
+            self.fence(connection, scope)
+
+    @contextmanager
+    def executing(self, lease: JobLease) -> Iterator[None]:
+        """Install a transaction fence only for this worker task."""
+        previous = self._lease.set(lease)
+        try:
+            yield
+        finally:
+            self._lease.reset(previous)
+
+    def fence(self, connection: Connection, scope: OrganizationScope) -> None:
+        """Check at publication, keeping the lease locked until commit or rollback."""
+        lease = self._lease.get()
+        if lease is None:
+            return
+        if (
+            scope.organization_id != lease.scope.organization_id
+            or scope.env != lease.scope.env
+            or (isinstance(scope, RunScope) and scope.run_id != lease.scope.run_id)
+        ):
+            raise LeaseLostError("Worker attempted to change scope")
+        params = {"job_id": lease.job_id, "run_id": lease.scope.run_id, "token": lease.lease_token}
+        if not connection.scalar(statement(constants.JOB_FENCE), params):
+            raise LeaseLostError("Worker lease expired or changed")
 
     def _active_url(self, scope: OrganizationScope) -> URL:
         """Release the registry checkout before waiting for an organization pool."""

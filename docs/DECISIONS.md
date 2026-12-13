@@ -141,3 +141,21 @@ Use libpq passfiles to avoid passing credentials through arguments or registry
 rows. Reuse pools by endpoint and login while checking active status on every
 lookup. A startup snapshot would leave replicas using stale routes after
 disable. The cost is a registry round trip and dependency for each transaction.
+
+## 2026-12-12 · Phase 0 · Execution and isolation
+
+PostgreSQL row locks coordinate job and run ownership. A second lock on the shared filesystem serializes per-run DuckDB access. Recheck the lease under a row lock before publishing intermediate work. Expiration keeps final results and uses a longer recovery window after failures.
+
+See [phase 0 review and manual checks](API.md).
+
+## 2026-12-12 · Phase 1 · Canonical ingestion
+
+Source bindings and cursors live in the run workspace. Each page commits with its cursor. Defer job creation while an operator attaches real source references.
+
+See [phase 1 review and manual checks](phase1.md).
+
+## 2026-12-12 · Phase 2 · Preparation
+
+Generate stable per-conversation message tags and persist their mapping. Order extraction by UTC batch and time, while keeping pair pages bounded for research.
+
+See [phase 2 review and manual checks](phase2.md).

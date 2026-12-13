@@ -836,3 +836,22 @@ form label.rubric {
     padding-bottom: 10px;
   }
 }
+
+.org-option {
+  width: 100%;
+  text-align: left;
+}
+.run-actions {
+  margin-bottom: 18px;
+}
+.binding {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 12px;
+}
+.binding label {
+  min-width: 0;
+}
+.binding label::first-letter {
+  text-transform: uppercase;
+}

@@ -234,7 +234,7 @@ function Approval({ scope, thread }: { scope: Scope; thread: string }) {
           </p>
           <Submit
             action={async () => {
-              await request(scope.path + '/stages/research', scope.org.key, {
+              await request(scope.path + '/stages/research', {
                 research_thread: thread,
                 research_decision: decision,
               })

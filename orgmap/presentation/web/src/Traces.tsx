@@ -80,7 +80,14 @@ function TraceDetail({ id, scope }: { id: string; scope: Scope }) {
   const [page, move] = useState(1),
     [previous, keep] = useState<Operation[]>([])
   const state = useData<TracePage>(
-    'traces/' + encodeURIComponent(id) + '?run_id=' + scope.run + '&page=' + page,
+    'traces/' +
+      encodeURIComponent(id) +
+      '?organization_id=' +
+      encodeURIComponent(scope.org.organization_id) +
+      '&run_id=' +
+      scope.run +
+      '&page=' +
+      page,
     scope.org,
   )
   return (

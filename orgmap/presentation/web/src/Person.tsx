@@ -106,7 +106,7 @@ function Correction({
       <p>Choose the corrected value and cite verified evidence. Saving publishes a new revision.</p>
       <Submit
         action={async () => {
-          await request(scope.path + '/corrections', scope.org.key, {
+          await request(scope.path + '/corrections', {
             snapshot_id: scope.tree.snapshot_id,
             person_id: card.person_id,
             question,

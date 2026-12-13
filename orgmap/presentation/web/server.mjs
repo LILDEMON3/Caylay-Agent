@@ -48,7 +48,7 @@ function forward(req, res, url) {
   url.searchParams.set('env', env)
   const path = backend.pathname.replace(/\/$/, '') + url.pathname + url.search
   const allowed = { accept: 'application/json' }
-  for (const key of ['x-api-key', 'content-type', 'idempotency-key', 'content-length']) {
+  for (const key of ['x-forwarded-user', 'content-type', 'idempotency-key', 'content-length']) {
     if (req.headers[key]) allowed[key] = req.headers[key]
   }
   // Stream both directions. Never forward cookies or follow upstream redirects with credentials.

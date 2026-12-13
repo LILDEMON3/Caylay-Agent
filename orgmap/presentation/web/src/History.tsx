@@ -1,18 +1,19 @@
 import { useState } from 'react'
 import { orgPath, useData } from './api'
 import { Icon, Load, Status, date } from './common'
+import { StartRun } from './StartRun'
 import { Illustration } from './Illustration'
 import { statuses } from './constants'
 import type { Organization, RunPage } from './types'
-export function ConnectPrompt({ connect }: { connect: () => void }) {
+export function SelectPrompt({ choose }: { choose: () => void }) {
   return (
     <div className="empty">
       <Illustration />
-      <h2>Connect an organization</h2>
-      <p>Enter an organization’s API key to see its runs here.</p>
-      <button className="primary" onClick={connect}>
-        <Icon name="plus" />
-        Connect organization
+      <h2>Select an organization</h2>
+      <p>Choose an active organization to view or start runs.</p>
+      <button className="primary" onClick={choose}>
+        <Icon name="org" />
+        Select organization
       </button>
     </div>
   )
@@ -25,13 +26,15 @@ function duration(start: string, finish: string | null) {
 export function History({
   org,
   select,
-  connect,
+  choose,
+  environment,
   refresh,
   revision,
 }: {
   org?: Organization
   select: (id: string) => void
-  connect: () => void
+  choose: () => void
+  environment: string
   refresh: () => void
   revision: number
 }) {
@@ -44,6 +47,14 @@ export function History({
   const rows = useData<RunPage>(org && orgPath(org) + '/runs?' + params, org, revision)
   return (
     <>
+      {org && (
+        <div className="between run-actions">
+          <span>
+            {org.name} · {org.organization_id}
+          </span>
+          <StartRun org={org} environment={environment} select={select} />
+        </div>
+      )}
       <div className="toolbar">
         <label className="search">
           <Icon name="search" />
@@ -133,7 +144,7 @@ export function History({
           )}
         </Load>
       ) : (
-        <ConnectPrompt connect={connect} />
+        <SelectPrompt choose={choose} />
       )}
     </>
   )

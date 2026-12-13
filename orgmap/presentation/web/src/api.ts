@@ -2,21 +2,15 @@ import { useEffect, useState } from 'react'
 import { api } from './constants'
 import type { Organization, Resource } from './types'
 
-export async function request<T>(
-  path: string,
-  key?: string,
-  body?: unknown,
-  signal?: AbortSignal,
-): Promise<T> {
+export async function request<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const headers = new Headers()
-  if (key) headers.set('X-API-Key', key)
   if (body !== undefined) headers.set('Content-Type', 'application/json')
   const response = await fetch(path.startsWith('/') ? path : api + path, {
     headers,
     method: body === undefined ? 'GET' : 'POST',
     body: JSON.stringify(body),
     signal,
-    credentials: 'omit',
+    credentials: 'same-origin',
     redirect: 'error',
   })
   const data = await response.json().catch(() => {
@@ -51,7 +45,7 @@ export function useData<T>(
     const load = async () => {
       set((old) => ({ ...old, pending: true }))
       try {
-        const data = await request<T>(path, org?.key, undefined, c.signal)
+        const data = await request<T>(path, undefined, c.signal)
         if (!c.signal.aborted) set({ org, path, data, pending: false })
       } catch (e) {
         if (!c.signal.aborted) set({ org, path, error: message(e), pending: false })

@@ -1,84 +1,63 @@
 import { useState } from 'react'
-import { request } from './api'
-import { Dialog, Icon, Submit } from './common'
-import { ConnectPrompt } from './History'
-import type { Config, Organization } from './types'
-export function Connect({
-  config,
-  save,
-  close,
-}: {
-  config: Config
-  save: (o: Organization) => void
-  close: () => void
-}) {
-  const [key, set] = useState('')
-  return (
-    <Dialog close={close} title="Connect organization">
-      <p>
-        Use the API key for an existing organization in{' '}
-        {config.env === 'test' ? 'test' : 'production'}. This tab keeps the key in memory until you
-        disconnect or reload.
-      </p>
-      <Submit
-        action={async () => {
-          const label = await request<Omit<Organization, 'key'>>('organization', key.trim())
-          save({ ...label, key: key.trim() })
-        }}
-      >
-        <label>
-          Organization API key
-          <input
-            type="password"
-            autoComplete="off"
-            autoFocus
-            required
-            value={key}
-            onChange={(e) => set(e.target.value)}
-          />
-        </label>
-        <small>Backend · {config.backend}</small>
-        <button className="primary" disabled={!key.trim()}>
-          <Icon name="key" />
-          Connect
-        </button>
-      </Submit>
-    </Dialog>
-  )
-}
+import { Icon, Load } from './common'
+import type { Organization, Resource } from './types'
+
 export function Organizations({
-  list,
+  directory,
   select,
-  remove,
-  connect,
+  refresh,
+  current,
 }: {
-  list: Organization[]
+  directory: Resource<Organization[]>
   select: (org: Organization) => void
-  remove: (org: Organization) => void
-  connect: () => void
+  refresh: () => void
+  current?: Organization
 }) {
-  if (!list.length) return <ConnectPrompt connect={connect} />
+  const [query, search] = useState('')
+  const term = query.trim().toLowerCase()
   return (
     <div className="stack">
-      {list.map((org) => (
-        <div key={org.organization_id} className="between line">
-          <span>
-            <b>{org.name}</b>
-            <br />
-            <code>{org.organization_id}</code>
-          </span>
-          <div className="actions">
-            <button onClick={() => remove(org)}>Disconnect</button>
-            <button className="primary" onClick={() => select(org)}>
-              View runs <Icon name="arrow" />
+      <div className="between">
+        <input
+          type="search"
+          value={query}
+          aria-label="Find organization"
+          placeholder="Search by name or ID"
+          onChange={(e) => search(e.target.value)}
+        />
+        <button onClick={refresh} aria-label="Refresh organizations">
+          <Icon name="refresh" />
+        </button>
+      </div>
+      <Load state={directory}>
+        {(items) => {
+          const filtered = items.filter((item) =>
+            [item.name, item.organization_id].some((v) => v.toLowerCase().includes(term)),
+          )
+          if (!items.length)
+            return (
+              <p>
+                No active organizations in the registry. Ask your operator to register or activate
+                one.
+              </p>
+            )
+          if (!filtered.length) return <p>No organizations match this search.</p>
+          return filtered.map((org) => (
+            <button
+              key={org.organization_id}
+              className="between org-option"
+              onClick={() => select(org)}
+            >
+              <span>
+                <b>{org.name}</b>
+                <br />
+                <code>{org.organization_id}</code>
+              </span>
+              <Icon name={current?.organization_id === org.organization_id ? 'check' : 'arrow'} />
             </button>
-          </div>
-        </div>
-      ))}
-      <button onClick={connect}>
-        <Icon name="plus" />
-        Connect organization
-      </button>
+          ))
+        }}
+      </Load>
     </div>
   )
 }

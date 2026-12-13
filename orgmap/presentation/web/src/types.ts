@@ -2,7 +2,7 @@ import type { icons, navigation } from './constants'
 export type IconName = keyof typeof icons
 export type Page = keyof typeof navigation
 export type Config = { env: 'test' | 'prod'; backend: string }
-export type Organization = { organization_id: string; name: string; key: string }
+export type Organization = { organization_id: string; name: string }
 export type Resource<T> = { data?: T; error?: string; pending: boolean }
 export type RunSummary = {
   run_id: string

@@ -8,23 +8,23 @@ import { createRoot } from 'react-dom/client'
 import { orgPath, useData } from './api'
 import { Dialog, Icon, Load } from './common'
 import { navigation, refreshMs, reviewPages, workspacePages } from './constants'
-import { History, ConnectPrompt } from './History'
-import { Connect, Organizations } from './Organizations'
+import { History, SelectPrompt } from './History'
+import { Organizations } from './Organizations'
 import type { Config, Organization, Page, Session } from './types'
 import './tokens.css'
 import './style.css'
 
 function Console({ config }: { config: Config }) {
-  const [list, update] = useState<Organization[]>([])
   const [{ org, page, run }, navigate] = useState<Session>({ page: 'runs' })
-  const [modal, show] = useState<'connect' | 'switch' | 'help' | null>(null)
+  const [modal, show] = useState<'switch' | 'help' | null>(null)
   const [collapsed, collapse] = useState(false),
     [mobile, menu] = useState(false)
   const [revision, setRevision] = useState(0)
   const health = useData<{ status: string }>('health', undefined, revision, refreshMs)
   const online = health.data?.status === 'ok'
   const refresh = () => setRevision((v) => v + 1)
-  const connect = () => show('connect'),
+  const directory = useData<Organization[]>('organizations', undefined, revision)
+  const choose = () => show('switch'),
     close = () => show(null)
   function visit(next: Page) {
     navigate({ org, run, page: next })
@@ -36,15 +36,7 @@ function Console({ config }: { config: Config }) {
     close()
     menu(false)
   }
-  function remove(item: Organization) {
-    const remaining = list.filter((o) => o !== item)
-    update(remaining)
-    if (org === item) navigate({ page: 'org', org: remaining[0] })
-  }
-  function save(item: Organization) {
-    update([...list.filter((o) => o.organization_id !== item.organization_id), item])
-    select(item)
-  }
+  const chooser = <Organizations {...{ directory, select, refresh }} current={org} />
   const review = reviewPages.some((p) => p === page)
   const environment = config.env === 'test' ? 'Test' : 'Production'
   const tabs = (pages: readonly Page[]) =>
@@ -60,16 +52,16 @@ function Console({ config }: { config: Config }) {
       </button>
     ))
   function content() {
-    if (page === 'org') return <Organizations {...{ list, select, remove, connect }} />
+    if (page === 'org') return chooser
     if (page === 'runs')
       return (
         <History
           key={org?.organization_id}
-          {...{ org, connect, refresh, revision }}
+          {...{ org, choose, refresh, revision, environment }}
           select={(id) => navigate({ org, page: 'monitor', run: id })}
         />
       )
-    if (!org) return <ConnectPrompt connect={connect} />
+    if (!org) return <SelectPrompt choose={choose} />
     if (page === 'versions') return <Versions org={org} config={config} />
     if (review && !run)
       return (
@@ -118,11 +110,7 @@ function Console({ config }: { config: Config }) {
             <Icon name="collapse" size={17} />
           </button>
         </div>
-        <button
-          className="switch"
-          title="Select organization"
-          onClick={() => show(list.length ? 'switch' : 'connect')}
-        >
+        <button className="switch" title="Select organization" onClick={choose}>
           <Icon name="org" />
           <span>{org?.name || 'Select organization'}</span>
           <Icon name="swap" size={16} />
@@ -188,21 +176,9 @@ function Console({ config }: { config: Config }) {
         </div>
         <div key={JSON.stringify([org && orgPath(org), run, page])}>{content()}</div>
       </main>
-      {modal === 'connect' && <Connect {...{ config, save, close }} />}
       {modal === 'switch' && (
         <Dialog title="Select organization" close={close}>
-          <div className="stack">
-            {list.map((o) => (
-              <button className="between" key={o.organization_id} onClick={() => select(o)}>
-                {o.name} · {o.organization_id}
-                {o === org && <Icon name="check" />}
-              </button>
-            ))}
-            <button className="primary" onClick={connect}>
-              <Icon name="plus" />
-              Connect another organization
-            </button>
-          </div>
+          {chooser}
         </Dialog>
       )}
       {modal === 'help' && (
@@ -214,8 +190,8 @@ function Console({ config }: { config: Config }) {
             {online ? 'The API and registry are available.' : health.error || 'Checking backend…'}
           </p>
           <p>
-            Connect with an organization API key. Select a run to open the monitor, then use Run
-            review to inspect its results. Switch organizations in the sidebar.
+            Select an organization and open a run to view the monitor. Use Run review to inspect its
+            results. Switch organizations in the sidebar.
           </p>
           <p>The environment and backend are fixed when this console starts.</p>
           <button onClick={refresh}>

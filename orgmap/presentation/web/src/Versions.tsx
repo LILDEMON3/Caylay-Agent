@@ -147,7 +147,7 @@ export function Versions({ org, config }: { org: Organization; config: Config })
     show(false)
   }
   async function send(url: string, body: object) {
-    await request(url, org.key, body)
+    await request(url, body)
     close()
     reload((n) => n + 1)
   }

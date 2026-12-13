@@ -30,11 +30,10 @@ export const icons = {
   arrow: 'M4 12h16m-6-6 6 6-6 6',
   minus: 'M5 12h14',
   fit: 'M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6',
-  key: 'M15 14a6 6 0 1 0-5-5L2 17v5h5v-3h3v-3zM16 7h1',
 }
 export const navigation = {
   runs: ['Runs', 'Browse run history and review results for your organization.'],
-  org: ['Organizations', 'Manage the organizations connected in this tab.'],
+  org: ['Organizations', 'Choose an active organization to browse its runs.'],
   versions: ['Versions', 'Compare revisions and manage active versions.'],
   monitor: ['Run monitor', 'Follow stages, expansion decisions, and usage.'],
   tree: ['Organization tree', 'Explore reporting lines and review the evidence for each person.'],
@@ -76,3 +75,5 @@ export const questions = [
   'works_on',
 ]
 export const versionKinds = ['prompt', 'skill', 'config', 'catalog']
+export const sourceKinds = ['communication', 'transcript'] as const
+export const sourceAdapters = ['http', 'file']

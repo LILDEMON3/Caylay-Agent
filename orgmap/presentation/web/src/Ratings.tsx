@@ -51,7 +51,7 @@ export function Rate({
             {(rubric) => (
               <Submit
                 action={async () => {
-                  await request(scope.path + '/ratings', scope.org.key, {
+                  await request(scope.path + '/ratings', {
                     target_type: target,
                     target_id: id,
                     label: choice,

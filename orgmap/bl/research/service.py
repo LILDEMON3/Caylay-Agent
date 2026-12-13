@@ -249,7 +249,7 @@ class ResearchService:
                 if assigned:
                     return m.Result(rows=assigned)
             tx.write("queue")
-            tx.write("populate", boundary=ctx.policy.boundary)
+            tx.write("populate", boundary=ctx.policy.boundary, max_round=ctx.max_round)
             rows = tx.rows(
                 "claim",
                 actor=ctx.actor,

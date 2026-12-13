@@ -5,8 +5,8 @@ WITH tokens AS (
     SELECT *,strpos(folded,term) AS pos,
            CASE WHEN contains(folded,term) THEN 1 ELSE
            list_unique(list_intersect(
-                list_transform(range(1,length(term)-1),i -> substr(term,i,3)),
-                list_transform(range(1,length(folded)-1),i -> substr(folded,i,3))
+                list_transform(range(1,length(term)-1),lambda i: substr(term,i,3)),
+                list_transform(range(1,length(folded)-1),lambda i: substr(folded,i,3))
            )) / greatest(1,length(term)-2) END AS similarity
     FROM tokens
 )

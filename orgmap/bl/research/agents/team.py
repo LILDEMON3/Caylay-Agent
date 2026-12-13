@@ -43,6 +43,11 @@ class Team:
 
         async def run(**kwargs: object) -> str:
             try:
+                # claim_items on the orchestrator can only inspect its current lease.
+                if name == "claim_items":
+                    with self.service.store.transaction(self.budget.scope) as tx:
+                        if not tx.rows("assigned", actor=thread):
+                            raise ResearchError("This lease has ended")
                 result = await asyncio.to_thread(
                     self.service.call,
                     self.budget.scope,

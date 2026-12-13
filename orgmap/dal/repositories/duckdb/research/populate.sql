@@ -15,8 +15,10 @@ WITH seed_people AS (
 ), items AS (
     SELECT person_id,'identity' AS question,0 AS round,0 AS priority FROM seed_people
     UNION SELECT DISTINCT cluster_id,'mention',1,1 FROM v_mentions_of m
-        WHERE m.person_id IS NULL AND (m.mentioner IN (SELECT account_id FROM seeds)
-        OR m.addressee IN (SELECT account_id FROM seeds))
+        WHERE m.person_id IS NULL AND EXISTS (
+            SELECT 1 FROM transcript_segments t JOIN conversations v USING(conversation_id)
+            WHERE t.msg_id=m.msg_id AND (v.account_a IN (SELECT account_id FROM seeds)
+                OR v.account_b IN (SELECT account_id FROM seeds)))
     UNION SELECT person_id,'identity',1,0 FROM cluster_links
         WHERE person_id NOT IN (SELECT person_id FROM seed_people)
     UNION SELECT person_id,'relation_to_unit',2,0 FROM candidates
@@ -26,7 +28,7 @@ WITH seed_people AS (
         WHEN value='same_function_other_unit' THEN ['unit','function','level']
         ELSE [] END),3, (SELECT count(*) FROM claims c WHERE c.object=r.person_id
             AND c.type IN ('reports_to','asks_permission_from','escalates_to') AND c.status='verified')::INTEGER
-        FROM relations r JOIN persons USING(person_id) WHERE merged_into IS NULL
+        FROM relations r JOIN persons USING(person_id) WHERE merged_into IS NULL AND $max_round >= 3
 )
 INSERT INTO work_queue(person_id,question,round,priority)
 SELECT * FROM items i WHERE NOT EXISTS (

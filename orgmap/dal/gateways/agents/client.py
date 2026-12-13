@@ -29,6 +29,10 @@ class AgentClient:
         self.settings = settings
         self.mcp = mcp
 
+    def rates(self) -> tuple[float | None, float | None]:
+        endpoint = self.settings.require("researcher")
+        return endpoint.input_per_million, endpoint.output_per_million
+
     def chat(self) -> BaseChatModel:
         endpoint = self.settings.require("researcher")
         return ChatOpenAI(

@@ -1,12 +1,13 @@
 """Tier: BL · Enforce agent capabilities at dispatch, including Deep Agents built-in tools."""
 
+import asyncio
 import json
 from collections.abc import Awaitable, Callable
 from hashlib import sha256
 from time import monotonic
 
 from langchain.agents.middleware import AgentMiddleware, ModelRequest, ModelResponse
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import ToolMessage
 from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.types import Command
 
@@ -18,6 +19,7 @@ from orgmap.shared.research_config import AgentPolicy
 from orgmap.shared.tracing import Tracer
 
 from ..constants import BUILTINS, ORCHESTRATOR, ROLES
+from .usage import ModelAccounting
 
 
 class BudgetExceeded(RuntimeError):
@@ -25,7 +27,14 @@ class BudgetExceeded(RuntimeError):
 
 
 class Budget:
-    def __init__(self, scope: RunScope, store: ResearchStore, policy: AgentPolicy) -> None:
+    def __init__(
+        self,
+        scope: RunScope,
+        store: ResearchStore,
+        policy: AgentPolicy,
+        accounting: ModelAccounting,
+    ) -> None:
+        self.accounting = accounting
         self.scope, self.store, self.policy = scope, store, policy
         self.deadline = monotonic() + policy.run_seconds
 
@@ -56,6 +65,7 @@ class Guard(AgentMiddleware):
         self.budget = budget
         self.allowed = allowed | BUILTINS | ({"task"} if role == ORCHESTRATOR else set())
         self.tracer = tracer
+        self.task_lock = asyncio.Lock()
 
     async def awrap_model_call(
         self, request: ModelRequest, handler: Callable[[ModelRequest], Awaitable[ModelResponse]]
@@ -69,14 +79,11 @@ class Guard(AgentMiddleware):
                 agent_id=self.actor,
                 person_id=self.item["person_id"],
             ),
-            self.tracer.span(f"research.{self.role}.{self.item['question']}.model"),
+            self.tracer.span(f"research.{self.role}.{self.item['question']}.model") as trace,
         ):
-            result = await handler(request.override(tools=tools))
-        tokens = sum(
-            (msg.usage_metadata or {}).get("total_tokens", 0)
-            for msg in result.result
-            if isinstance(msg, AIMessage)
-        )
+            result, tokens = await self.budget.accounting.run(
+                request.override(tools=tools), handler, self.role, trace
+            )
         if not tokens:
             raise BudgetExceeded("Model returned no token accounting")
         self.budget.charge(self.actor, tokens=tokens)
@@ -108,7 +115,11 @@ class Guard(AgentMiddleware):
                 self.tracer.span(f"research.{self.role}.{self.item['question']}.{name}") as trace,
             ):
                 outcome = "error"
-                result = await handler(request)
+                if name == "task":
+                    async with self.task_lock:
+                        result = await handler(request)
+                else:
+                    result = await handler(request)
                 outcome = "success"
                 return result
         finally:

@@ -11,6 +11,7 @@ from ..service import ResearchService
 from .configuration import configure
 from .expansion import Expansion
 from .middleware.guard import Budget
+from .middleware.usage import ModelAccounting
 from .scheduler import Scheduler
 from .team import Team
 
@@ -38,7 +39,8 @@ class Runtime:
             getattr(chat, "model_name", type(chat).__name__),
             [tool.name for tool in extras],
         )
-        budget = Budget(scope, self.service.store, config.policy)
+        accounting = ModelAccounting(scope, self.service.store, config.digest, self.gateway.rates())
+        budget = Budget(scope, self.service.store, config.policy, accounting)
         async with self.threads.open(scope, config.digest) as (saver, store):
             team = Team(self.service, self.gateway, config, chat, budget, extras, saver, store)
             scheduler = Scheduler(team, payload)

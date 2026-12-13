@@ -92,10 +92,10 @@ function Console({ config }: { config: Config }) {
       )}
       <aside>
         <div className="brand">
-          <button onClick={() => visit('runs')} aria-label="Orgmap Console home">
+          <button onClick={() => visit('runs')} aria-label="Cornucopia Console home">
             <img src="/mark.svg" alt="" />
             <span>
-              Orgmap
+              Cornucopia
               <br />
               Console
             </span>

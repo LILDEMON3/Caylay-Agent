@@ -221,7 +221,7 @@ aside button:hover {
   width: auto;
   text-transform: none;
   gap: 11px;
-  font-size: clamp(29px, 2.55vw, 39px);
+  font-size: clamp(26px, 2.25vw, 34px);
   font-weight: 315;
   line-height: 1;
   letter-spacing: -0.035em;

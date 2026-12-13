@@ -86,4 +86,4 @@ http
     res.writeHead(200, { 'Content-Type': file.type })
     res.end(file.data)
   })
-  .listen(port, host, () => console.log('Orgmap console listening', { env, host, port }))
+  .listen(port, host, () => console.log('Cornucopia console listening', { env, host, port }))

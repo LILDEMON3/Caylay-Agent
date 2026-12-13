@@ -30,7 +30,8 @@ def build_handler(
         defaults = GraphJob.model_validate(tomllib.load(source))
 
     def handle(scope: RunScope, payload: dict) -> None:
-        job = GraphJob.model_validate(payload)
+        options = {k: payload[k] for k in GraphJob.model_fields if k in payload}
+        job = GraphJob.model_validate(options)
         if not job.act_version:
             job = defaults.model_copy(update={"queries": job.queries})
         service.build(scope, job)

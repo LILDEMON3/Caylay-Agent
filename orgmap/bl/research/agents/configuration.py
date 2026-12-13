@@ -8,6 +8,7 @@ from orgmap.dal.interfaces.research import Versions
 from orgmap.shared.agent_config.prompts.context import DEFAULT_SUMMARY
 from orgmap.shared.agent_config.prompts.research import (
     CHART,
+    CHART_RETRY,
     COORDINATE,
     INVESTIGATION_INSTRUCTIONS,
     LEAF_PROMPT,
@@ -19,10 +20,16 @@ from orgmap.shared.agent_config.prompts.review import PRIVACY, PROMPTS
 from orgmap.shared.agent_config.roles import ORCHESTRATOR
 from orgmap.shared.agent_config.skills.research import SKILLS
 from orgmap.shared.agent_config.tools.helpers import INVESTIGATE
-from orgmap.shared.agent_config.tools.permissions import CUSTOM_TOOLS, GRANTS, READ_TOOLS
+from orgmap.shared.agent_config.tools.permissions import (
+    CHART_READS,
+    CUSTOM_TOOLS,
+    GRANTS,
+    READ_TOOLS,
+)
 from orgmap.shared.errors import ConfigurationError
 from orgmap.shared.inference_constants import SUMMARY_CHARS, SUMMARY_ROWS
 from orgmap.shared.models.research import Investigations, Report
+from orgmap.shared.models.results import ChartBatch
 from orgmap.shared.models.scope import RunScope
 from orgmap.shared.research_config import AgentPolicy
 
@@ -100,6 +107,9 @@ def configure(
         SUMMARY_ROWS,
         SUMMARY_CHARS,
         DEFAULT_SUMMARY,
+        ChartBatch.model_json_schema(),
+        CHART_RETRY,
+        sorted(CHART_READS),
         Report.model_json_schema(),
         Investigations.model_json_schema(),
         INVESTIGATION_INSTRUCTIONS,

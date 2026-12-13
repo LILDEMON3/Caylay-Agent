@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from orgmap.bl.assembly.service import CHART_BATCH, ChartEvidence, InvalidChart, canonicalize
 from orgmap.dal.interfaces.results import ResearchReader
+from orgmap.shared.agent_config.prompts.research import CHART_RETRY
 from orgmap.shared.agent_config.roles import ORCHESTRATOR
 from orgmap.shared.agent_config.tools.permissions import CHART_READS
 from orgmap.shared.models.results import ChartBatch, ChartPlan, Placement
@@ -26,10 +27,12 @@ async def finalize(team: Team, reader: ResearchReader, seeds: list[str]) -> None
     canonicalize(inputs)
     evidence = ChartEvidence(scope, inputs)
     placements: list[Placement] = []
+    parents: dict[str, str | None] = {}
     for people in batched(evidence.people, CHART_BATCH):
         async with asyncio.timeout(team.config.policy.agent_seconds):
-            choices = await review_batch(team, evidence, list(people), placements)
+            choices = await review_batch(team, evidence, list(people), parents)
         placements.extend(choices)
+        parents.update((row.person_id, row.manager_id) for row in choices)
     chart = ChartPlan(
         evidence_hash=evidence.digest, placements=placements, labels=team.config.labels
     )
@@ -37,10 +40,9 @@ async def finalize(team: Team, reader: ResearchReader, seeds: list[str]) -> None
 
 
 async def review_batch(
-    team: Team, evidence: ChartEvidence, people: list[str], prior: list[Placement]
+    team: Team, evidence: ChartEvidence, people: list[str], parents: dict[str, str | None]
 ) -> list[Placement]:
     # Include previous choices in the checkpoint identity so a changed decision invalidates later work.
-    parents = {row.person_id: row.manager_id for row in prior}
     relevant = {m for p in people for m, _ in evidence.options[p].values()}
     chains: dict[str, str | None] = {}
     for manager in sorted(relevant):
@@ -86,10 +88,10 @@ async def review_batch(
             )
         try:
             rows = ChartBatch.model_validate_json(output["messages"][-1].text).placements
-            evidence.validate(people, rows, prior)
+            evidence.validate(people, rows, chains)
             return rows
         except ValidationError:
-            feedback = "Return valid JSON matching the chart schema. Include every requested ID."
+            feedback = CHART_RETRY
         except InvalidChart as exc:
             feedback = str(exc)
     raise InvalidChart("Orchestrator did not return a valid chart within the attempt limit")

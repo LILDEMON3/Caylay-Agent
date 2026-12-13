@@ -79,7 +79,9 @@ class ChartEvidence:
             ],
         )
 
-    def validate(self, people: list[str], choices: list[Placement], prior: list[Placement]) -> None:
+    def validate(
+        self, people: list[str], choices: list[Placement], prior: dict[str, str | None]
+    ) -> None:
         if sorted(p.person_id for p in choices) != sorted(people):
             raise InvalidChart("Return exactly one placement for every requested ID")
         for row in choices:
@@ -90,11 +92,12 @@ class ChartEvidence:
                 raise InvalidChart(
                     "Choose an accepted manager and verdict pair or set both to null"
                 )
-        acyclic({p.person_id: p.manager_id for p in [*prior, *choices]})
+        # A new cycle must pass through a manager reachable from this batch.
+        acyclic(prior | {p.person_id: p.manager_id for p in choices})
 
     def published(self, inputs: AssemblyInput) -> dict[str, Placement]:
         chart = inputs.chart
         if chart is None or chart.evidence_hash != self.digest:
             raise InvalidChart("Research must finalize the chart against the current evidence")
-        self.validate(self.people, chart.placements, [])
+        self.validate(self.people, chart.placements, {})
         return {p.person_id: p for p in chart.placements}

@@ -84,8 +84,21 @@ function Correction({
     [reasoning, write] = useState(''),
     [selected, choose] = useState<string[]>([])
   const vocab = useData<Vocabulary | null>(scope.path + '/vocabulary', scope.org)
+  const [source, pick] = useState('')
+  const extra = useData<Card>(
+    source
+      ? scope.path +
+          '/persons/' +
+          encodeURIComponent(source) +
+          '?snapshot_id=' +
+          scope.tree.snapshot_id
+      : undefined,
+    scope.org,
+  )
   const evidence = new Map(
-    Object.values(card.facts).flatMap((f) => f.evidence.map((e) => [e.evidence_id, e] as const)),
+    [...Object.values(card.facts), ...Object.values(extra.data?.facts ?? {})].flatMap((f) =>
+      f.evidence.map((e) => [e.evidence_id, e] as const),
+    ),
   )
   const managers = [...scope.people.values()].filter((p) => p.id !== card.person_id)
   return (
@@ -147,10 +160,34 @@ function Correction({
           <textarea required value={reasoning} onChange={(e) => write(e.target.value)} />
         </label>
         <h3>Verified evidence</h3>
+        <label>
+          Include quotes from another person
+          <select
+            value={source}
+            onChange={(e) => {
+              pick(e.target.value)
+              choose([])
+            }}
+          >
+            <option value="">This person only</option>
+            {managers.map((p) => (
+              <option key={p.id} value={p.id}>
+                {nameOf(p)} · {p.id}
+              </option>
+            ))}
+          </select>
+        </label>
+        {source && (
+          <small>
+            Changing the source clears the selection.{' '}
+            {extra.pending ? 'Loading quotes…' : extra.error}
+          </small>
+        )}
         {[...evidence.values()].map((e) => (
           <label key={e.evidence_id} className="rubric">
             <input
               type="checkbox"
+              checked={selected.includes(e.evidence_id)}
               onChange={(ev) =>
                 choose(
                   ev.target.checked
@@ -162,7 +199,9 @@ function Correction({
             {e.quote}
           </label>
         ))}
-        {!evidence.size && <p>This person has no verified quotes to cite.</p>}
+        {!evidence.size && !extra.pending && (
+          <p>No verified quotes available for this selection.</p>
+        )}
         <button
           className="primary"
           disabled={!value.trim() || !selected.length || !reasoning.trim()}

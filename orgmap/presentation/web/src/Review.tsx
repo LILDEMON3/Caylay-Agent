@@ -6,6 +6,24 @@ import { Rate } from './Ratings'
 import { PersonDrawer, Quote } from './Person'
 import type { Change, Flag, Page, ReviewScope, Scope, Tree } from './types'
 
+function Missing({ scope }: { scope: ReviewScope }) {
+  const [id, identify] = useState('')
+  return (
+    <details>
+      <summary>Report a missing member</summary>
+      <div className="actions line">
+        <input
+          aria-label="Missing person ID"
+          placeholder="Person ID"
+          value={id}
+          onChange={(e) => identify(e.target.value)}
+        />
+        {id.trim() && <Rate key={id} scope={scope} target="missing_person" id={id.trim()} />}
+      </div>
+    </details>
+  )
+}
+
 function Seeds({ scope }: { scope: ReviewScope }) {
   const groups: [string, Change[]][] = [
     ['Removed seeds', scope.tree.removed_seeds],
@@ -145,6 +163,7 @@ export function Review({ scope, page }: { scope: Scope; page: Page }) {
               ) : (
                 <Seeds scope={review} />
               )}
+              <Missing scope={review} />
               <small>Revision · {data.snapshot_id}</small>
               {person && (
                 <PersonDrawer key={person} scope={review} id={person} close={() => inspect('')} />

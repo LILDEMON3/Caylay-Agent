@@ -37,6 +37,22 @@ class Results:
         snapshot = self.store.load(scope, snapshot_id)
         if snapshot is None:
             raise ResultMissing
+        # Earlier revisions predate chart badges. Reuse their own cards and avoid
+        # querying workspaces that may already have expired.
+        tree = snapshot.tree
+        for group in (
+            tree.nodes,
+            tree.above,
+            tree.external,
+            tree.service,
+            *tree.other_units.values(),
+        ):
+            for person in group:
+                if "confidence" not in person.model_fields_set:
+                    card = snapshot.cards.get(person.id)
+                    relation = card.facts.get("relation_to_unit") if card else None
+                    person.confidence = relation.confidence if relation else None
+                    person.shadow = person.id.startswith("shadow:")
         return snapshot
 
     def vocabulary(self, scope: RunScope) -> Catalog | None:

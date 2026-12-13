@@ -4,6 +4,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from orgmap.shared.inference_constants import MAX_REFERENCES
+
 type Text = Annotated[str, Field(min_length=1, max_length=2000, pattern=r"\S")]
 type Identifier = Annotated[str, Field(min_length=1, max_length=256, pattern=r"\S")]
 type Confidence = Literal["low", "medium", "high"]
@@ -136,3 +138,32 @@ class Proposal(Input):
         if len(self.account_ids) != len(self.reasons):
             raise ValueError("Explain each account separately")
         return self
+
+
+type Specialty = Literal[
+    "name", "account", "mention", "community", "transcript", "counterevidence", "graph", "manager"
+]
+
+
+class Investigation(Input):
+    specialty: Specialty
+    focus: Identifier = Field(description="A specific account, person, cluster, pair or session ID")
+    question: Text = Field(description="One narrow evidence question, without transcript dumps")
+
+
+class Investigations(Input):
+    jobs: list[Investigation] = Field(min_length=1, max_length=64)
+
+
+class References(Input):
+    claim_ids: list[Identifier] = Field(default_factory=list, max_length=MAX_REFERENCES)
+    msg_ids: list[Identifier] = Field(default_factory=list, max_length=MAX_REFERENCES)
+
+
+class Report(Input):
+    hypothesis: Text
+    confidence: Confidence
+    summary: Text
+    supporting_claim_ids: list[Identifier] = Field(max_length=MAX_REFERENCES)
+    contradicting_claim_ids: list[Identifier] = Field(max_length=MAX_REFERENCES)
+    evidence_msg_ids: list[Identifier] = Field(max_length=MAX_REFERENCES)

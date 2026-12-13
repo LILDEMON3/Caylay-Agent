@@ -28,6 +28,7 @@ COORDINATE = """The worker leases one question for you. Read findings and delega
 PROTOCOL = """Read /skills/research-protocol/SKILL.md. The worker owns this lease. Investigate only the assigned question. Use the board to communicate. Submit a verdict with literal segment citations, resolve the assigned mention, or mark unresolved before returning."""
 COMMON = {
     "get_dossier",
+    "get_sources",
     "get_transcript",
     "search_mentions",
     "sql_query",
@@ -87,3 +88,31 @@ SKILLS = {
         "Use the supplied organization catalog. Respect its local labels and definitions. Ask for clarification when terminology is ambiguous.",
     ),
 }
+
+INVESTIGATORS = {
+    IDENTITY: ("name", "account", "mention", "transcript", "counterevidence"),
+    MEMBERSHIP: ("community", "transcript", "counterevidence"),
+    STRUCTURE: ("graph", "manager", "transcript", "counterevidence"),
+}
+READ = {"get_sources", "get_dossier", "get_mentions"}
+SEARCH = READ | {"get_transcript", "search_mentions"}
+READ_TOOLS = {
+    "name": SEARCH,
+    "account": READ | {"splink_candidates", "mention_candidates", "endpoint_overlap"},
+    "mention": SEARCH | {"mention_candidates"},
+    "community": READ
+    | {"leiden", "seed_share", "personalised_pagerank", "contact_profile", "community_stability"},
+    "transcript": SEARCH,
+    "counterevidence": SEARCH | {"read_findings", "observation_status"},
+    "graph": READ | set(GRAPH_TOOLS),
+    "manager": SEARCH | {"powerrank", "springrank", "session_starter_balance"},
+}
+INVESTIGATION_INSTRUCTIONS = """Use investigate for independent searches, long timelines or competing explanations.
+Batch separate jobs in one call. Assign one focus per job. Reuse earlier results. Treat summaries
+as leads only. Retrieve original evidence with get_sources or get_transcript before deciding.
+You own the verdict. Use these specialties only: """
+LEAF_PROMPT = """Investigate only the assigned focus with the supplied read tools. Look for both supporting
+and contradictory evidence. For counterevidence actively challenge the hypothesis. Graph scores are
+clues only. Use only verified claim IDs and original message IDs from this run. Use empty lists if
+absent and low confidence if inconclusive. Do not write a verdict. Return only a compact JSON object
+matching this schema, without markdown or a transcript dump. """

@@ -19,3 +19,8 @@ DELEGATE_HINT = (
 )
 OMITTED = "[Earlier tool output removed for space. Fetch specific evidence again.]"
 SHORTENED = "[Output shortened. Request a smaller page or delegate a narrower search.]"
+
+MAX_DEPTH = 2
+MAX_INVESTIGATORS = 12
+PARALLEL_INVESTIGATORS = 4
+MAX_REFERENCES = 8

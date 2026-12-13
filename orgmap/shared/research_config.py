@@ -3,6 +3,7 @@
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from orgmap.shared import inference_constants as limits
 from orgmap.shared.constants import ENV_FILE
 
 
@@ -23,6 +24,9 @@ class ResearchPolicy(BaseSettings):
 
 
 class AgentPolicy(ResearchPolicy):
+    max_depth: int = Field(default=limits.MAX_DEPTH, ge=1, le=limits.MAX_DEPTH)
+    max_investigators: int = Field(default=limits.MAX_INVESTIGATORS, ge=1, le=64)
+    parallel_investigators: int = Field(default=limits.PARALLEL_INVESTIGATORS, ge=1, le=16)
     workers: int = Field(default=2, ge=1, le=32)
     recursion_limit: int = Field(default=80, ge=5, le=500)
     max_attempts: int = Field(default=3, ge=1, le=10)

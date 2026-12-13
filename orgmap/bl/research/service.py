@@ -76,6 +76,11 @@ class ResearchService:
                 m.Person,
                 lambda c, r: self.inspection.dossier(c.scope, r.person_id),
             ),
+            "get_sources": Tool(
+                "Retrieve verified claim quotes and original transcript segments by ID.",
+                m.References,
+                self.sources,
+            ),
             "get_transcript": Tool(
                 "Read an ordered pair or list of session IDs. Use next_offset to page.",
                 m.Transcript,
@@ -198,6 +203,12 @@ class ResearchService:
                     outcome=outcome,
                     trace=trace,
                 )
+
+    def sources(self, ctx: Invocation, request: m.References) -> m.Result:
+        with self.store.transaction(ctx.scope) as tx:
+            return m.Result(
+                rows=tx.rows("sources", claims=request.claim_ids, messages=request.msg_ids)
+            )
 
     def sql_read(self, ctx: Invocation, request: m.SQL) -> m.Result:
         normalized = " ".join(request.sql.strip().removesuffix(";").casefold().split())

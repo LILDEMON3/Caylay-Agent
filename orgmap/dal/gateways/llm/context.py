@@ -55,7 +55,9 @@ class TokenCounter:
         return self.count({"prompt": value}).tokens if self.server else len(value.encode())
 
     def chat(self, body: Data) -> Size:
-        payload: Data = {k: body[k] for k in ("messages", "tools", "chat_template_kwargs") if k in body}
+        payload: Data = {
+            k: body[k] for k in ("messages", "tools", "chat_template_kwargs") if k in body
+        }
         return self.count(payload)
 
 

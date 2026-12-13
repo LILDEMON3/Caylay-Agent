@@ -1,6 +1,7 @@
 """Tier: DAL · Keep provider credentials and cache persistence outside business services."""
 
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from typing import Protocol
 
 from pydantic import BaseModel
@@ -32,3 +33,7 @@ class LLMClient(Protocol):
 class CallHistory(Protocol):
     def lookup(self, scope: RunScope, key: CacheKey) -> str | None: ...
     def record(self, scope: RunScope, call: Attempt) -> None: ...
+
+
+class Admission(Protocol):
+    def acquire(self, timeout: float) -> AbstractContextManager[None]: ...

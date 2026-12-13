@@ -1,5 +1,6 @@
 """Tier: DAL · High reasoning chat and optional fixed read-only MCP summaries."""
 
+import httpx
 from deepagents.backends.protocol import BackendFactory  # type: ignore[import-untyped]
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import BaseTool, StructuredTool
@@ -8,6 +9,8 @@ from langchain_openai import ChatOpenAI
 from pydantic import HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from orgmap.dal.gateways.llm.transport import InferenceTransport
+from orgmap.dal.interfaces.llm import Admission
 from orgmap.shared.errors import ConfigurationError
 from orgmap.shared.llm_config import ModelSettings
 from orgmap.shared.models.research import Input
@@ -25,7 +28,7 @@ class MCPSettings(BaseSettings):
 
 
 class AgentClient:
-    def __init__(self, settings: ModelSettings, mcp: MCPSettings) -> None:
+    def __init__(self, settings: ModelSettings, mcp: MCPSettings, admission: Admission) -> None:
         self.settings = settings
         self.mcp = mcp
 
@@ -35,11 +38,20 @@ class AgentClient:
 
     def chat(self) -> BaseChatModel:
         endpoint = self.settings.require("researcher")
+        transport = InferenceTransport(self.settings, endpoint, self.admission)
+        hints = self.settings.provider_hints
         return ChatOpenAI(
             model=endpoint.model,
             api_key=endpoint.api_key,
             base_url=endpoint.base_url,
-            reasoning_effort="high",
+            reasoning_effort="high"
+            if (hints if hints is not None else not endpoint.gemma)
+            else None,
+            http_client=httpx.Client(transport=transport, timeout=self.settings.timeout_s),
+            http_async_client=httpx.AsyncClient(
+                transport=transport, timeout=self.settings.timeout_s
+            ),
+            disable_streaming=True,
             timeout=self.settings.timeout_s,
             max_retries=0,
         )

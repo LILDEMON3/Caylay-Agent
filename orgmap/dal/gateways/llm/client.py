@@ -6,11 +6,13 @@ from collections.abc import Callable
 from threading import BoundedSemaphore
 from time import monotonic, sleep
 
+import httpx
 import structlog
 from openai import APIConnectionError, APIError, APIStatusError, OpenAI
 from pydantic import BaseModel
 
-from orgmap.dal.interfaces.llm import CallHistory, ModelFailure
+from orgmap.dal.gateways.llm.transport import InferenceTransport
+from orgmap.dal.interfaces.llm import Admission, CallHistory, ModelFailure
 from orgmap.shared.llm_config import ModelEndpoint, ModelSettings, Role
 from orgmap.shared.models.llm import Attempt, CacheKey, Completion
 from orgmap.shared.models.scope import RunScope
@@ -47,8 +49,10 @@ class StructuredClient:
         settings: ModelSettings,
         history: CallHistory,
         tracer: Tracer,
+        admission: Admission,
         before_request: Callable[[], None] | None = None,
     ) -> None:
+        self.admission = admission
         self.before_request = before_request
         self.settings = settings
         self.history = history
@@ -64,6 +68,11 @@ class StructuredClient:
         )
         if role == "researcher":
             reasoning = {"reasoning_effort": "high"}
+        if self.settings.provider_hints is False or (
+            self.settings.provider_hints is None and endpoint.gemma
+        ):
+            reasoning = {}
+        transport = InferenceTransport(self.settings, endpoint, self.admission)
         with (
             self.slots,
             OpenAI(
@@ -71,6 +80,7 @@ class StructuredClient:
                 api_key=endpoint.api_key.get_secret_value(),
                 timeout=self.settings.timeout_s,
                 max_retries=0,
+                http_client=httpx.Client(transport=transport, timeout=self.settings.timeout_s),
             ) as client,
         ):
             result = client.chat.completions.create(
@@ -155,6 +165,9 @@ class StructuredClient:
                     response = request()
                     return parse(response.content)
                 except APIError as exc:
+                    if isinstance(exc.__cause__, ModelFailure):
+                        error = type(exc.__cause__).__name__
+                        raise exc.__cause__ from None
                     transient += 1
                     error = type(exc).__name__
                     if not _retryable(exc) or transient >= self.settings.attempts:

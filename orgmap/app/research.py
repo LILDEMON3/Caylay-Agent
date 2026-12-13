@@ -20,6 +20,7 @@ from orgmap.dal.gateways.agents.client import AgentClient, MCPSettings
 from orgmap.dal.interfaces.workspace import Workspace
 from orgmap.dal.repositories.duckdb.research_store import DuckResearch
 from orgmap.dal.repositories.postgres.connections import PostgresConnections
+from orgmap.dal.repositories.postgres.inference import RegistryAdmission
 from orgmap.presentation.api.research import router
 from orgmap.shared.config import load_settings
 from orgmap.shared.llm_config import ModelSettings
@@ -55,9 +56,12 @@ def build_handler(
     *,
     expand: Callable[[RunScope, dict], None] | None = None,
 ) -> Callable[[RunScope, dict], None]:
+    settings = ModelSettings()
     return Runtime(
         build_service(workspace, db),
-        AgentClient(ModelSettings(), MCPSettings()),
+        AgentClient(
+            settings, MCPSettings(), RegistryAdmission(load_settings(), settings.global_slots)
+        ),
         PostgresThreads(db),
         expand,
     ).run

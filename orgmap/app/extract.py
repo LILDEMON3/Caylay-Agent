@@ -13,6 +13,7 @@ from orgmap.dal.interfaces.workspace import Workspace
 from orgmap.dal.repositories.duckdb.extraction.history import ModelHistory
 from orgmap.dal.repositories.duckdb.extraction.store import ConversationStore, LocalVersions
 from orgmap.dal.repositories.postgres.connections import PostgresConnections
+from orgmap.dal.repositories.postgres.inference import RegistryAdmission
 from orgmap.presentation.api.extraction import usage_router
 from orgmap.shared.config import load_settings
 from orgmap.shared.llm_config import ModelSettings
@@ -20,8 +21,13 @@ from orgmap.shared.models.scope import RunScope
 
 
 def build_llm(workspace: Workspace, before_request: Callable[[], None] | None = None) -> LLMClient:
+    settings = ModelSettings()
     return StructuredClient(
-        ModelSettings(), ModelHistory(workspace), get_tracer(load_settings()), before_request
+        settings,
+        ModelHistory(workspace),
+        get_tracer(load_settings()),
+        RegistryAdmission(load_settings(), settings.global_slots),
+        before_request,
     )
 
 

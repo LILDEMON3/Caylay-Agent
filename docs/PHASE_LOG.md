@@ -155,3 +155,9 @@ See [phase 2 review and manual checks](phase2.md).
 All four import rules, Ruff and mypy passed. Real rankings and memory bounds still need representative inputs.
 
 See [phase 3 review and manual checks](phase3.md).
+
+## 2026-12-13 · Phase 4 · Extraction
+
+Locked lint passed and FastAPI generated 17 paths. Live extraction and cache reuse require a model endpoint and real conversations.
+
+See [phase 4 review and manual checks](phase4.md).

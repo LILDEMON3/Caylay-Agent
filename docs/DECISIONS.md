@@ -165,3 +165,9 @@ See [phase 2 review and manual checks](phase2.md).
 Aggregate in the run workspace, select the publication backend at the composition root and tag every ranking with a revision. Treat incomplete observations as lower bounds.
 
 See [phase 3 review and manual checks](phase3.md).
+
+## 2026-12-13 · Phase 4 · Extraction
+
+Pass one rendered conversation at a time to the model and commit its typed claims, evidence and segment acts together. Rebuild the graph after extraction to include acts.
+
+See [phase 4 review and manual checks](phase4.md).

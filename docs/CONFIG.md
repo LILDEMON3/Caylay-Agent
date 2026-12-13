@@ -114,3 +114,39 @@ backslashes with a backslash. On Linux, keep the file readable by the process
 owner only, with mode 0600. Leave `PGPASSWORD` unset so a global password
 does not override per-login selection. The app's dotenv loader handles
 ORGMAP settings only. See [registration](ORGANIZATIONS.md) for validation.
+
+## Run volume and expiry
+
+Mount the same persistent filesystem at `ORGMAP_WORKSPACE_ROOT` for the API,
+workers and cleanup job on both legs. Require cross-host POSIX file locking
+and coherent rename/write semantics. Confirm both with your storage provider
+before enabling multiple nodes. Local default is `./run-data`. A hash of the
+organization ID, the environment and run UUID select an independent database.
+One process at a time opens each run database. Different runs can proceed in
+parallel. SQL transactions hold the file lock. Network calls should occur after
+releasing it. Maximum lock wait is 30 seconds. The defaults for DuckDB are two
+threads and 512 MB per connection plus Python and graph allocations.
+
+Schedule the following command from a CronJob separately for test and prod.
+It can delete expired intermediates. Review the stored policy before enabling it.
+
+```sh
+.venv/bin/python -m orgmap.app.cli.cleanup --env test
+```
+
+Each new run records the selected lifetime. After successful assembly, the
+default is seven days (ORGMAP_WORKSPACE_TTL_S). Failed and cancelled runs have
+a 30-day recovery window (ORGMAP_RECOVERY_TTL_S). Successful partial runs
+without an assembled snapshot require explicit follow-up. A sweep processes
+at most 100 due runs per active organization. Disabled organizations are skipped.
+The operation serializes with writers, checks for jobs and unexpired leases,
+then removes the run's intermediate directory and PostgreSQL edge rows.
+The lock file remains. PostgreSQL run metadata, checkpoints and final results
+are retained. A retry can finish metadata cleanup after an interrupted deletion.
+A new full analysis after expiry requires a new run ID.
+
+## Cornucopia Console
+
+The standalone Node process reads `UI_ENV`, `BACKEND_URL`, `UI_HOST` and
+`UI_PORT` at startup. See the [test and production settings](phase12.md#serve-test-and-production-independently).
+These settings are independent of the Python process.

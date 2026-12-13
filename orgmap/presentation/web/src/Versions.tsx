@@ -175,7 +175,7 @@ export function Versions({ org, config }: { org: Organization; config: Config })
       </div>
       <Load state={state}>
         {(items) =>
-          items.length ? (
+          items.some((v) => !kind || v.kind === kind) ? (
             items
               .filter((v) => !kind || v.kind === kind)
               .map((v) => <Detail key={v.version_id} {...{ v, prod, choose }} />)
@@ -216,7 +216,7 @@ export function Versions({ org, config }: { org: Organization; config: Config })
                   encodeURIComponent(selected.version_id),
                   selected.action,
                 ].join('/'),
-                { expected_active: current?.version_id ?? null, expected_name:selected.name },
+                { expected_active: current?.version_id ?? null, expected_name: selected.name },
               )
             }
           >

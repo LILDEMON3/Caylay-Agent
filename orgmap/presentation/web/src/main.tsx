@@ -82,7 +82,7 @@ function Console({ config }: { config: Config }) {
         </div>
       )
     if (run) {
-      const scope = { org, run, path: orgPath(org) + '/runs/' + run, visit, refresh }
+      const scope = { org, run, path: orgPath(org) + '/runs/' + run, visit }
       if (page === 'monitor') return <Monitor scope={scope} />
       if (page === 'board') return <Board scope={scope} />
       if (page === 'traces') return <Traces scope={scope} />
@@ -111,7 +111,7 @@ function Console({ config }: { config: Config }) {
             title="Toggle sidebar"
             aria-label="Toggle sidebar"
             onClick={() => {
-              collapse(!collapsed)
+              if (!mobile) collapse(!collapsed)
               menu(false)
             }}
           >
@@ -147,16 +147,22 @@ function Console({ config }: { config: Config }) {
             <button className="mobile icon" aria-label="Menu" onClick={() => menu(true)}>
               <Icon name="menu" />
             </button>
+            <button className="wordmark" onClick={() => visit('runs')}>
+              <img src="/mark.svg" width="30" alt="" />
+              Cornucopia
+            </button>
             <b>//</b>
-            <button onClick={() => visit('runs')}>{review ? 'Runs' : 'Workspace'}</button>
-            <Icon name="right" size={13} />
-            {run && review && (
-              <>
-                {run.slice(0, 8)}
-                <Icon name="right" size={13} />
-              </>
-            )}
-            {navigation[page][0]}
+            <div className="trail">
+              <button onClick={() => visit('runs')}>{review ? 'Runs' : 'Workspace'}</button>
+              <Icon name="right" size={13} />
+              {run && review && (
+                <>
+                  {run.slice(0, 8)}
+                  <Icon name="right" size={13} />
+                </>
+              )}
+              {navigation[page][0]}
+            </div>
           </div>
           <div className="actions">
             <button className={'env label ' + config.env} onClick={() => show('help')}>
@@ -169,6 +175,13 @@ function Console({ config }: { config: Config }) {
             </button>
           </div>
         </header>
+        {org && (
+          <button className="mobile-org" onClick={() => show('switch')}>
+            <Icon name="org" />
+            {org.name}
+            <Icon name="swap" />
+          </button>
+        )}
         <div className="title">
           <h1>{navigation[page][0]}</h1>
           <p>{navigation[page][1]}</p>

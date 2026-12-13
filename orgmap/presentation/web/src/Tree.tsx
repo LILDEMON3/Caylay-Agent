@@ -66,7 +66,7 @@ function Chart({ scope }: { scope: ReviewScope }) {
       .nodeHeight(() => chartSize.height)
       .nodeWidth(() => chartSize.width)
       .duration(chartSize.duration)
-      .initialExpandLevel(3)
+      .initialExpandLevel(chartSize.levels)
       .nodeContent(markup)
       .onNodeClick(({ data }) => {
         if (data.person) inspect(data.person.id)
@@ -99,7 +99,7 @@ function Chart({ scope }: { scope: ReviewScope }) {
   )
 }
 function Group({ title, people, scope }: { title: string; people: Person[]; scope: ReviewScope }) {
-  const [count, show] = useState(50)
+  const [count, show] = useState<number>(chartSize.page)
   if (!people.length) return null
   return (
     <section className="stack">
@@ -123,7 +123,9 @@ function Group({ title, people, scope }: { title: string; people: Person[]; scop
           </button>
         ))}
       </div>
-      {people.length > count && <button onClick={() => show(count + 50)}>Show more</button>}
+      {people.length > count && (
+        <button onClick={() => show(count + chartSize.page)}>Show more</button>
+      )}
     </section>
   )
 }

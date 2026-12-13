@@ -11,6 +11,7 @@ FROM node:24-alpine
 WORKDIR /app
 COPY --from=build /app/dist ./dist
 COPY constants.mjs server.mjs ./
+RUN chmod -R a+rX /app
 ENV UI_HOST=0.0.0.0 UI_PORT=3000
 USER 1001
 EXPOSE 3000

@@ -790,3 +790,49 @@ form label.rubric {
 .removed {
   color: var(--danger);
 }
+.crumb .wordmark,
+.mobile-org {
+  display: none;
+}
+.trail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+@media (max-width: 800px) {
+  .crumb .wordmark {
+    display: flex;
+    font: 350 23px var(--display);
+    text-transform: none;
+    letter-spacing: -0.04em;
+    gap: 6px;
+  }
+  .crumb b,
+  .trail {
+    display: none;
+  }
+  .mobile-org {
+    display: flex;
+    margin-top: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .toolbar .search svg,
+  .toolbar .filter svg:first-child {
+    display: none;
+  }
+  .filter select {
+    padding-left: 9px;
+  }
+  .crumb .wordmark img {
+    display: none;
+  }
+}
+@media (max-height: 660px) and (min-width: 801px) {
+  .connection {
+    min-height: 47px;
+  }
+  nav {
+    padding-bottom: 10px;
+  }
+}

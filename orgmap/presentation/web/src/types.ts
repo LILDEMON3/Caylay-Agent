@@ -16,7 +16,6 @@ export type Scope = {
   org: Organization
   path: string
   run: string
-  refresh: () => void
   visit: (page: Page) => void
 }
 export type Session = { org?: Organization; run?: string; page: Page }

@@ -7,7 +7,9 @@ import { api, defaults, headers, types } from './constants.mjs'
 
 const env = process.env.UI_ENV ?? defaults.env
 if (!['test', 'prod'].includes(env)) throw Error('UI_ENV must be test or prod')
-const backend = new URL(process.env.BACKEND_URL ?? (env === 'test' ? defaults.backend : ''))
+const target = process.env.BACKEND_URL ?? (env === 'test' ? defaults.backend : '')
+const backend = URL.parse(target)
+if (!backend) throw Error('Configure BACKEND_URL with an absolute API server URL')
 if (
   backend.username ||
   backend.password ||

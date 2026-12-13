@@ -76,8 +76,8 @@ export function Monitor({ scope }: { scope: Scope }) {
           )}
         </Load>
       )}
-      {tab === 'Expansion' && <Expansion scope={scope} />}
-      {tab === 'Usage' && <Spend scope={scope} />}
+      {tab === 'Expansion' && <Expansion key={revision} scope={scope} />}
+      {tab === 'Usage' && <Spend key={revision} scope={scope} />}
       {tab === 'Run data' && (
         <>
           <Load state={record}>
@@ -89,7 +89,7 @@ export function Monitor({ scope }: { scope: Scope }) {
               </div>
             )}
           </Load>
-          <Reports scope={scope} />
+          <Reports key={revision} scope={scope} />
         </>
       )}
     </div>

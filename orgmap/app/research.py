@@ -9,16 +9,20 @@ from orgmap.app.graph import build_service as graph
 from orgmap.app.preparation import build_service as preparation
 from orgmap.app.storage import build_edges
 from orgmap.app.tracing import get_tracer
+from orgmap.bl.research.agents.runtime import Runtime
 from orgmap.bl.research.contest import Review
 from orgmap.bl.research.evaluation import Evaluation
 from orgmap.bl.research.inspection import Inspection
 from orgmap.bl.research.service import ResearchService
+from orgmap.dal.gateways.agents.checkpoints import PostgresThreads
+from orgmap.dal.gateways.agents.client import AgentClient, MCPSettings
 from orgmap.dal.interfaces.workspace import Workspace
 from orgmap.dal.repositories.duckdb.extraction.store import LocalVersions
 from orgmap.dal.repositories.duckdb.research_store import DuckResearch
 from orgmap.dal.repositories.postgres.connections import PostgresConnections
 from orgmap.presentation.api.research import router
 from orgmap.shared.config import load_settings
+from orgmap.shared.llm_config import ModelSettings
 from orgmap.shared.models.scope import RunScope
 from orgmap.shared.research_config import ResearchPolicy
 
@@ -43,3 +47,17 @@ def build_verdict(
     workspace: Workspace, db: PostgresConnections, before_request: Callable[[], None] | None = None
 ) -> Callable[[RunScope, str, str, str, str, str], dict]:
     return Evaluation(build_service(workspace, db), build_llm(workspace, before_request)).predict
+
+
+def build_handler(
+    workspace: Workspace,
+    db: PostgresConnections,
+    *,
+    expand: Callable[[RunScope, dict], None] | None = None,
+) -> Callable[[RunScope, dict], None]:
+    return Runtime(
+        build_service(workspace, db),
+        AgentClient(ModelSettings(), MCPSettings()),
+        PostgresThreads(db),
+        expand,
+    ).run

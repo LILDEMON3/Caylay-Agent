@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-from typing import Any
 
 from deepagents import create_deep_agent
 from deepagents.middleware.subagents import SubAgent
@@ -42,7 +41,7 @@ class Team:
     def wrapper(self, name: str, thread: str, item: Data) -> BaseTool:
         tool = self.service.tools[name]
 
-        async def run(**kwargs: Any) -> str:
+        async def run(**kwargs: object) -> str:
             try:
                 result = await asyncio.to_thread(
                     self.service.call,

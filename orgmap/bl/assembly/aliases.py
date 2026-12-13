@@ -13,6 +13,9 @@ def canonicalize(inputs: AssemblyInput) -> None:
             person = inputs.aliases[person]
         return person
 
+    for account in inputs.seed_rounds:
+        inputs.accounts.setdefault(account, account)
+    inputs.accounts = {account: final(person) for account, person in inputs.accounts.items()}
     rounds: dict[str, int] = {}
     for account, number in inputs.seed_rounds.items():
         target = final(account)

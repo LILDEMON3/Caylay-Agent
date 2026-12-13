@@ -20,6 +20,10 @@ class Citation(BaseModel):
     score: float
     evidence_id: str = ""
     href: str = ""
+    conversation_id: str | None = None
+    conversation_start: datetime | None = None
+    start_offset_s: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    speaker_account: str | None = None
 
 
 class Decision(BaseModel):
@@ -58,7 +62,27 @@ class Flag(BaseModel):
     detail: str | None = None
 
 
+class Placement(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    person_id: str
+    manager_id: str | None
+    verdict_id: str | None
+    explanation: str = Field(pattern=NON_WHITESPACE, max_length=1000)
+
+
+class ChartBatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    placements: list[Placement]
+
+
+class ChartPlan(ChartBatch):
+    evidence_hash: str
+
+
 class AssemblyInput(BaseModel):
+    # Defaults preserve the ability to open snapshots published before source enrichment.
+    chart: ChartPlan | None = None
+    accounts: dict[str, str] = {}
     partial_people: set[str] = set()
     shadows: set[str] = set()
     aliases: dict[str, str] = {}

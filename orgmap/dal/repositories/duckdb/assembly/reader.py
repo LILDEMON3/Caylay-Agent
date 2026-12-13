@@ -40,6 +40,9 @@ class DuckResearchReader:
                 detail = flag.model_dump_json()
                 item = str(uuid5(scope.run_id, detail))
                 args = [item, flag.person_id, flag.question, detail]
-                if db.execute(sql, args).fetchone():
+                if (
+                    db.execute(sql, args).fetchone()
+                    or db.execute((SQL / "unfinished.sql").read_text(), [item]).fetchone()
+                ):
                     requested = True
         return requested

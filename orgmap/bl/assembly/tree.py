@@ -64,7 +64,13 @@ def candidates(cards: dict[str, Card], eligible: set[str], policy: Policy) -> li
         choices = (
             {} if decision.source == "human" else dict.fromkeys(decision.alternatives, policy.low)
         )
-        choices[decision.value] = getattr(policy, decision.confidence)
+        # One human edge outweighs every machine edge that might displace it.
+        # Human-only cycles remain visible as conflicts.
+        choices[decision.value] = (
+            max(policy.root_weight, policy.high) + policy.high * len(eligible)
+            if decision.source == "human"
+            else getattr(policy, decision.confidence)
+        )
         for parent, weight in sorted(choices.items()):
             if parent in eligible and parent != p:
                 edges.append(ManagerEdge(manager=parent, report=p, weight=weight))

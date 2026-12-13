@@ -25,6 +25,7 @@ class ProductionAdapter:
         self.program = program
         self.training = training
         self.target = target
+        self.failure: Exception | None = None
 
     def __call__(
         self,
@@ -35,7 +36,13 @@ class ProductionAdapter:
         inputs: dict,
     ) -> list[dict[str, str]]:
         item = self.training[int(inputs["case_id"])]
-        result = self.program(item, signature.instructions)
+        try:
+            result = self.program(item, signature.instructions)
+        except Exception as exc:
+            # DSPy can convert example failures into scores. A provider failure
+            # cannot count as an adverse judgment against one candidate.
+            self.failure = exc
+            raise
         return [{"result": result.model_dump_json()}]
 
     def metric(
@@ -51,6 +58,7 @@ class ProductionAdapter:
         outcome = score([judged(item, result)], self.target)
         comments = [
             f"Question {item.fact.question}. Reviewed prediction correct={item.fact.correct}.",
+            f"Candidate agreed with the review={bool(outcome.accuracy)}.",
             *item.feedback,
             result.note,
         ]
@@ -65,6 +73,7 @@ def evolve(
     ]
     optimizer = dspy.GEPA(
         metric=adapter.metric,
+        gepa_kwargs={"stop_callbacks": lambda state: adapter.failure is not None},
         instruction_proposer=reflect,
         max_metric_calls=metric_calls,
         num_threads=1,
@@ -82,6 +91,8 @@ def evolve(
             trainset=cases,
             valset=cases[: max(1, metric_calls // 4)],
         )
+    if adapter.failure is not None:
+        raise adapter.failure
     result = best.detailed_results
     ranked = sorted(
         zip(result.val_aggregate_scores, result.candidates, strict=True),

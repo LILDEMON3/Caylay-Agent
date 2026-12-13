@@ -77,13 +77,17 @@ def split(
         items.extend(examples(other, feedback, reader, request.name == "extractor"))
     rng = Random(request.seed)
     rng.shuffle(items)
-    people = sorted({item.fact.person_id for item in items})
+    # A changed previously wrong answer is not proof of correctness. Score the
+    # release gate only on affirmative human labels with a known target value.
+    people = sorted({item.fact.person_id for item in items if item.fact.correct})
     rng.shuffle(people)
     cutoff = max(1, round(len(people) * limits.holdout))
     ids = set(people[:cutoff])
-    evaluation = [item for item in items if item.fact.person_id in ids][: limits.max_examples]
+    evaluation = [item for item in items if item.fact.person_id in ids and item.fact.correct][
+        : limits.max_examples
+    ]
     held = {p for item in evaluation for p in item.people}
-    training = [item for item in items if item.people.isdisjoint(held)][: limits.max_examples]
+    training = [item for item in items if item.people.isdisjoint(held | ids)][: limits.max_examples]
     if not training or not evaluation:
         raise ReviewError("Need disjoint rated people with live quoted evidence")
     return training, evaluation

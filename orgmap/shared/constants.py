@@ -142,3 +142,7 @@ class TraceDefaults:
     PROJECT: Final = "orgmap"
     ANALYTICS_ENV: Final = "OPIK_ANALYTICS_ENABLE"
     PAGE_SIZE: Final = 100
+
+
+EVIDENCE_PAGE_SIZE = 50
+EVIDENCE_SEARCH_LIMIT = 256

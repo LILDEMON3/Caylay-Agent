@@ -4,7 +4,7 @@ import json
 from uuid import UUID
 
 from orgmap.dal.repositories.postgres.connections import PostgresConnections, statement
-from orgmap.shared.models.results import Snapshot
+from orgmap.shared.models.results import MentionPage, Snapshot
 from orgmap.shared.models.scope import RunScope
 from orgmap.shared.sql.constants import POSTGRES
 
@@ -20,6 +20,26 @@ class PostgresResults:
                 {"organization_id": scope.organization_id},
             )
             return str(result.scalar_one())
+
+    def mentions(
+        self, scope: RunScope, snapshot_id: UUID | None, term: str, offset: int, limit: int
+    ) -> MentionPage | None:
+        with self.db.organization(scope) as conn:
+            row = (
+                conn.execute(
+                    statement(POSTGRES / "results" / "mentions.sql"),
+                    {
+                        "run_id": scope.run_id,
+                        "snapshot_id": snapshot_id,
+                        "term": term,
+                        "page_limit": limit,
+                        "page_offset": offset,
+                    },
+                )
+                .mappings()
+                .one_or_none()
+            )
+            return MentionPage.model_validate(row) if row else None
 
     def load(self, scope: RunScope, snapshot_id: UUID | None = None) -> Snapshot | None:
         with self.db.organization(scope) as conn:

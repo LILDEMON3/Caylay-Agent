@@ -6,7 +6,7 @@ from html import escape
 from itertools import batched
 from pathlib import Path
 
-from orgmap.shared.models.results import Citation, Snapshot
+from orgmap.shared.models.results import Citation, MentionGroup, Snapshot
 from orgmap.shared.models.scope import RunScope
 
 from .chart import graph
@@ -79,6 +79,49 @@ def table_row(row: Person, rows: dict[str, Person], organization: str) -> str:
     <td>{escape(manager)}</td><td>{evidence(row, rows)}</td></tr>"""
 
 
+def mention_row(group: MentionGroup, rows: dict[str, Person]) -> str:
+    linked = rows.get(group.person_id) if group.person_id else None
+    names = ", ".join(dict.fromkeys(ref.surface_text for ref in group.references))
+    matches = []
+    for account, number in sorted(group.account_rounds.items()):
+        origin = (
+            "Known contact"
+            if number is None
+            else ("Input batch" if number == 0 else f"Expansion round {number}")
+        )
+        matches.append(f"<small>{origin} · {escape(account)}</small>")
+    if linked and not matches:
+        matches.append("<small>Shadow person · no account</small>")
+    title = escape(linked.title) if linked else "Unresolved"
+    basis = ""
+    if group.reasoning:
+        support = "".join(citation(q) for q in group.evidence)
+        basis = f'<article><b>Identity decision</b><p dir="auto">{escape(group.reasoning)}</p>{support}</article>'
+    excerpts = "".join(
+        f"<article><bdi>{escape(ref.surface_text)}</bdi>{citation(ref)}</article>"
+        for ref in group.references
+    )
+    return f"""<tr><td><bdi>{escape(names)}</bdi><small>{escape(group.cluster_id)}</small></td>
+    <td>{len(group.references)}</td><td>{title}{"".join(matches)}</td><td>{basis}{excerpts}</td></tr>"""
+
+
+def mention_table(snapshot: Snapshot, rows: dict[str, Person]) -> Iterator[str]:
+    groups = snapshot.inputs.mentions
+    yield "<h2><span>02</span> Mentions</h2>"
+    if groups is None:
+        yield "<p>This revision predates the saved mention table.</p>"
+        return
+    if not groups:
+        yield "<p>No verified mentions in this revision.</p>"
+        return
+    yield """<p>Counts reflect verified mention claims. Repetition alone does not establish identity.</p>
+    <section><table class="mentions"><thead><tr><th>Mentioned as</th><th>Count</th>
+    <th>Resolved person and accounts</th><th>Identity evidence and source quotes</th></tr></thead><tbody>"""
+    for batch in batched(groups, ROW_BATCH):
+        yield "".join(mention_row(group, rows) for group in batch)
+    yield "</tbody></table></section>"
+
+
 def report(scope: RunScope, snapshot: Snapshot) -> Iterator[str]:
     rows = people(snapshot)
     organization = snapshot.inputs.organization_name or scope.organization_id
@@ -96,7 +139,9 @@ def report(scope: RunScope, snapshot: Snapshot) -> Iterator[str]:
     <th>Organization relation</th><th>Manager</th><th>Quotes and inference</th></tr></thead><tbody>"""
     for group in batched(rows.values(), ROW_BATCH):
         yield "".join(table_row(row, rows, organization) for row in group)
-    yield """</tbody></table></section><h2><span>02</span> Organization chart</h2>
+    yield "</tbody></table></section>"
+    yield from mention_table(snapshot, rows)
+    yield """<h2><span>03</span> Organization chart</h2>
     <p>Each line connects a manager to a direct report below. A person without a line above has no confirmed manager in this revision.</p><section>"""
     yield graph(rows)
     yield "</section></body></html>"

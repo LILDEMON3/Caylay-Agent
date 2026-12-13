@@ -14,8 +14,9 @@ from orgmap.bl.assembly.plan import InvalidChart as InvalidChart
 from orgmap.bl.assembly.tree import Policy, assemble
 from orgmap.bl.feedback.service import VersionService
 from orgmap.dal.interfaces.results import ResearchReader, ResultStore
+from orgmap.shared.constants import EVIDENCE_PAGE_SIZE
 from orgmap.shared.models.extraction import Catalog
-from orgmap.shared.models.results import Correction, Decision, Snapshot, Tree
+from orgmap.shared.models.results import Correction, Decision, MentionPage, Snapshot, Tree
 from orgmap.shared.models.scope import RunScope
 
 
@@ -61,6 +62,14 @@ class Results:
                     person.confidence = relation.confidence if relation else None
                     person.shadow = person.id.startswith("shadow:")
         return snapshot
+
+    def mentions(
+        self, scope: RunScope, snapshot_id: UUID | None, term: str, offset: int
+    ) -> MentionPage:
+        page = self.store.mentions(scope, snapshot_id, term, offset, EVIDENCE_PAGE_SIZE)
+        if page is None:
+            raise ResultMissing
+        return page
 
     def vocabulary(self, scope: RunScope) -> Catalog | None:
         body = self.versions.pinned(scope, "catalog", "organization")

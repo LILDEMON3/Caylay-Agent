@@ -41,6 +41,12 @@ class MentionGroup(BaseModel):
     evidence: list[Citation] = []
 
 
+class MentionPage(BaseModel):
+    snapshot_id: UUID
+    recorded: bool
+    rows: list[MentionGroup]
+
+
 class Decision(BaseModel):
     verdict_id: str
     person_id: str

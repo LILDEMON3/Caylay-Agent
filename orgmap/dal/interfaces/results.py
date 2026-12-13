@@ -3,7 +3,7 @@
 from typing import Protocol
 from uuid import UUID
 
-from orgmap.shared.models.results import AssemblyInput, ChartPlan, Flag, Snapshot
+from orgmap.shared.models.results import AssemblyInput, ChartPlan, Flag, MentionPage, Snapshot
 from orgmap.shared.models.scope import RunScope
 
 
@@ -15,5 +15,8 @@ class ResearchReader(Protocol):
 
 class ResultStore(Protocol):
     def organization_name(self, scope: RunScope) -> str: ...
+    def mentions(
+        self, scope: RunScope, snapshot_id: UUID | None, term: str, offset: int, limit: int
+    ) -> MentionPage | None: ...
     def load(self, scope: RunScope, snapshot_id: UUID | None = None) -> Snapshot | None: ...
     def publish(self, scope: RunScope, expected: UUID | None, snapshot: Snapshot) -> bool: ...

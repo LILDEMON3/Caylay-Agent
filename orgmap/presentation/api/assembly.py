@@ -1,8 +1,9 @@
 """Tier: Presentation · Expose the same published revision to human and chart clients."""
 
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import StreamingResponse
 
 from orgmap.bl.assembly.service import (
@@ -17,8 +18,9 @@ from orgmap.presentation.reports.chart import graph
 from orgmap.presentation.reports.constants import HEADERS, HTML, SVG
 from orgmap.presentation.reports.document import report
 from orgmap.presentation.reports.people import people
+from orgmap.shared.constants import EVIDENCE_SEARCH_LIMIT
 from orgmap.shared.models.extraction import Catalog
-from orgmap.shared.models.results import Card, Correction, Flag, Snapshot, Tree
+from orgmap.shared.models.results import Card, Correction, Flag, MentionPage, Snapshot, Tree
 
 
 def router(service: Results) -> APIRouter:
@@ -59,6 +61,18 @@ def router(service: Results) -> APIRouter:
                 "Content-Disposition": f'attachment; filename="{filename}"',
             },
         )
+
+    @api.get("/mentions")
+    def mentions(
+        scope: RunDep,
+        snapshot_id: UUID | None = None,
+        q: Annotated[str, Query(max_length=EVIDENCE_SEARCH_LIMIT)] = "",
+        offset: Annotated[int, Query(ge=0)] = 0,
+    ) -> MentionPage:
+        try:
+            return service.mentions(scope, snapshot_id, q.strip(), offset)
+        except ResultMissing as exc:
+            raise HTTPException(404, "No published result") from exc
 
     @api.get("/vocabulary")
     def vocabulary(scope: RunDep) -> Catalog | None:

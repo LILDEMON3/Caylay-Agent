@@ -189,3 +189,9 @@ See [phase 6 review and manual checks](phase6.md).
 Serve the same scoped evidence operations to HTTP clients and agents. Restrict query execution to reviewed statements with bounded results.
 
 See [phase 7 review and manual checks](phase7.md).
+
+## 2026-12-13 · Phase 8 · Agent execution
+
+Persist checkpoints separately per schema and release worker ownership when a human decision is needed. Deep Agents 0.3.3 lacks a py.typed marker, so the type exception is restricted to imports from that package.
+
+See [phase 8 review and manual checks](phase8.md).

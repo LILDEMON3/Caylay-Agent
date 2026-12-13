@@ -179,3 +179,9 @@ See [phase 6 review and manual checks](phase6.md).
 OpenAPI generated 21 paths and lint passed. A full review against real evidence is still pending.
 
 See [phase 7 review and manual checks](phase7.md).
+
+## 2026-12-13 · Phase 8 · Agent execution
+
+The PostgreSQL saver and store initialized in both empty schemas. Lint and OpenAPI passed. No provider calls or approvals were simulated.
+
+See [phase 8 review and manual checks](phase8.md).

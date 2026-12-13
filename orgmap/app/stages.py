@@ -24,8 +24,7 @@ def handlers(db: PostgresConnections, settings: Settings) -> dict[str, StageHand
     graph_handler = graph.build_handler(
         workspace, build_edges(workspace, db, settings), get_tracer(settings)
     )
-    return {
-        "check_run": check_run,
+    evidence: dict[str, StageHandler] = {
         "ingest": ingestion.build_handler(workspace),
         "prepare": preparation.build_handler(workspace),
         "graph": graph_handler,
@@ -34,6 +33,18 @@ def handlers(db: PostgresConnections, settings: Settings) -> dict[str, StageHand
         "act_graph": graph_handler,
         "verify": verify.build_handler(workspace),
         "resolve": resolve.build_handler(workspace),
+    }
+
+    def expand(scope: RunScope, payload: dict[str, Any]) -> None:
+        """Reuse the original scoped evidence stages after each accepted expansion."""
+        for name, handler in evidence.items():
+            with get_tracer(settings).span("expansion." + name):
+                handler(scope, payload.copy())
+
+    return {
+        "check_run": check_run,
+        **evidence,
+        "research": research.build_handler(workspace, db, expand=expand),
     }
 
 

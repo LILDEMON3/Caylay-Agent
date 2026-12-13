@@ -1,7 +1,7 @@
 """Tier: DAL · Serve immutable skill bytes with no host filesystem or execution capability."""
 
-from deepagents.backends import BackendProtocol, CompositeBackend, StateBackend
-from deepagents.backends.protocol import (
+from deepagents.backends import BackendProtocol, CompositeBackend, StateBackend  # type: ignore[import-untyped]
+from deepagents.backends.protocol import (  # type: ignore[import-untyped]
     BackendFactory,
     EditResult,
     FileDownloadResponse,

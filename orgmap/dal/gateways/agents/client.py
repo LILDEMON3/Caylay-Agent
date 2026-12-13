@@ -1,6 +1,6 @@
 """Tier: DAL · High reasoning chat and optional fixed read-only MCP summaries."""
 
-from deepagents.backends.protocol import BackendFactory
+from deepagents.backends.protocol import BackendFactory  # type: ignore[import-untyped]
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import BaseTool, StructuredTool
 from langchain_mcp_adapters.client import MultiServerMCPClient

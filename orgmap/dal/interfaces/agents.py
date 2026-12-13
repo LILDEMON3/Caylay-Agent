@@ -3,7 +3,7 @@
 from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 
-from deepagents.backends.protocol import BackendFactory
+from deepagents.backends.protocol import BackendFactory  # type: ignore[import-untyped]
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import BaseTool
 from langgraph.checkpoint.base import BaseCheckpointSaver

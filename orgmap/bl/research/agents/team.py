@@ -3,8 +3,8 @@
 import asyncio
 import json
 
-from deepagents import create_deep_agent
-from deepagents.middleware.subagents import SubAgent
+from deepagents import create_deep_agent  # type: ignore[import-untyped]
+from deepagents.middleware.subagents import SubAgent  # type: ignore[import-untyped]
 from langchain.agents.middleware import InterruptOnConfig
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import BaseTool, StructuredTool

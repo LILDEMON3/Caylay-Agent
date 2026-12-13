@@ -82,7 +82,7 @@ class Guard(AgentMiddleware):
             self.tracer.span(f"research.{self.role}.{self.item['question']}.model") as trace,
         ):
             result, tokens = await self.budget.accounting.run(
-                request.override(tools=tools), handler, self.role, trace
+                request.override(tools=tools), handler, self.role, trace, self.tracer
             )
         if not tokens:
             raise BudgetExceeded("Model returned no token accounting")

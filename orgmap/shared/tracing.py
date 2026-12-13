@@ -11,6 +11,8 @@ from orgmap.shared.constants import TraceDefaults
 class Tracer(Protocol):
     """Keep trace ownership and error reporting inside the configured provider."""
 
+    def model_usage(self, model: str, prompt: int, completion: int, cost: float | None) -> None: ...
+
     def span(self, name: str) -> AbstractContextManager[str | None]:
         """Yield the enclosing trace ID so records can link to the full operation."""
         ...
@@ -18,6 +20,9 @@ class Tracer(Protocol):
 
 class DisabledTracer:
     """Preserve the same control flow when operators explicitly turn tracing off."""
+
+    def model_usage(self, model: str, prompt: int, completion: int, cost: float | None) -> None:
+        pass
 
     def span(self, name: str) -> AbstractContextManager[None]:
         return nullcontext()

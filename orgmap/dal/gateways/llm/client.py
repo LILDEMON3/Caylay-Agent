@@ -166,6 +166,17 @@ class StructuredClient:
                         raise ModelFailure(error) from None
                 finally:
                     elapsed = round((monotonic() - start) * 1000)
+                    if (
+                        response
+                        and response.input_tokens is not None
+                        and response.output_tokens is not None
+                    ):
+                        self.tracer.model_usage(
+                            endpoint.model,
+                            response.input_tokens,
+                            response.output_tokens,
+                            _cost(endpoint, response),
+                        )
                     self.history.record(
                         scope,
                         Attempt(

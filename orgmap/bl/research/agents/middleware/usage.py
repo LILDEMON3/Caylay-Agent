@@ -9,6 +9,7 @@ from langchain_core.messages import AIMessage
 
 from orgmap.dal.interfaces.research import ResearchStore
 from orgmap.shared.models.scope import RunScope
+from orgmap.shared.tracing import Tracer
 
 
 class ModelAccounting:
@@ -27,6 +28,7 @@ class ModelAccounting:
         handler: Callable[[ModelRequest], Awaitable[ModelResponse]],
         actor: str,
         trace: str | None,
+        tracer: Tracer,
     ) -> tuple[ModelResponse, int]:
         digest = sha256()
         for message in request.messages:
@@ -50,12 +52,15 @@ class ModelAccounting:
             cost = None
             if tokens and rate_in is not None and rate_out is not None:
                 cost = (rate_in * prompt + rate_out * completion) / 1_000_000
+            model = getattr(request.model, "model_name", type(request.model).__name__)
+            if tokens:
+                tracer.model_usage(model, prompt, completion, cost)
             with self.store.transaction(self.scope) as tx:
                 tx.write(
                     "model_call",
                     run_id=str(self.scope.run_id),
                     purpose=actor,
-                    model=getattr(request.model, "model_name", type(request.model).__name__),
+                    model=model,
                     version=self.version,
                     digest=digest.hexdigest(),
                     prompt=prompt,

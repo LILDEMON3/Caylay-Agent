@@ -52,6 +52,21 @@ class OpikExporter:
             "opik_operation", default=None
         )
 
+    def model_usage(self, model: str, prompt: int, completion: int, cost: float | None) -> None:
+        """Attach counts to the current child span without sending prompt contents."""
+        from opik.api_objects.span.span_client import Span
+
+        active = self._current.get()
+        if active is None or not isinstance(active[0], Span):
+            return
+        usage = dict(
+            prompt_tokens=prompt, completion_tokens=completion, total_tokens=prompt + completion
+        )
+        try:
+            active[0].update(model=model, usage=usage, total_cost=cost)
+        except Exception as exc:
+            log.warning("trace.usage_failed", error_type=type(exc).__name__)
+
     @contextmanager
     def span(self, name: str) -> Iterator[str | None]:
         """Exporter outages must not retry paid model calls or hide handler errors."""
@@ -64,11 +79,20 @@ class OpikExporter:
                 operation = self._client.trace(name=name, metadata=fields)
                 trace_id = operation.id
             else:
-                operation = parent[0].span(name=name, metadata=fields)
+                operation = parent[0].span(
+                    name=name,
+                    metadata=fields,
+                    type="llm" if name.startswith("llm.") or name.endswith(".model") else "general",
+                )
                 trace_id = parent[1]
         except Exception as exc:
             log.warning("trace.start_failed", error_type=type(exc).__name__)
-            yield parent[1] if parent else None
+            # Suppress accounting on the parent when a child could not start.
+            token = self._current.set(None)
+            try:
+                yield parent[1] if parent else None
+            finally:
+                self._current.reset(token)
             return
 
         token = self._current.set((operation, trace_id))

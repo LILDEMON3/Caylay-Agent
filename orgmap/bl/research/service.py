@@ -306,6 +306,16 @@ class ResearchService:
         rows = self.store.view(scope, "v_board", self.policy.sql_timeout, kind=kind, offset=offset)
         return m.Result(rows=rows)
 
+    def investigations(self, scope: RunScope, item: str | None, offset: int) -> m.Result:
+        rows = self.store.view(
+            scope, "v_investigations", self.policy.sql_timeout, item=item, offset=offset
+        )
+        for row in rows:
+            row["assignment"] = json.loads(row["assignment"])
+            if row["report"]:
+                row["report"] = json.loads(row["report"])
+        return m.Result(rows=rows)
+
     def expansion_rounds(self, scope: RunScope) -> m.Result:
         rows = self.store.view(scope, "v_expansion", self.policy.sql_timeout)
         for row in rows:

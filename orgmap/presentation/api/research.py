@@ -46,6 +46,12 @@ def router(service: ResearchService) -> APIRouter:
     ) -> Result:
         return service.messages(scope, kind, offset)
 
+    @routes.get("/investigations")
+    def investigations(
+        scope: RunDep, item_id: str | None = None, offset: Annotated[int, Query(ge=0)] = 0
+    ) -> Result:
+        return service.investigations(scope, item_id, offset)
+
     @routes.get("/expansion-rounds")
     def rounds(scope: RunDep) -> Result:
         return service.expansion_rounds(scope)

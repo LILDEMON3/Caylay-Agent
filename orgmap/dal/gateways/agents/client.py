@@ -1,5 +1,7 @@
 """Tier: DAL · High reasoning chat and optional fixed read-only MCP summaries."""
 
+import asyncio
+
 import httpx
 from deepagents.backends.protocol import BackendFactory  # type: ignore[import-untyped]
 from langchain_core.language_models import BaseChatModel
@@ -9,6 +11,7 @@ from langchain_openai import ChatOpenAI
 from pydantic import HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from orgmap.dal.gateways.llm.context import TokenCounter
 from orgmap.dal.gateways.llm.transport import InferenceTransport
 from orgmap.dal.interfaces.llm import Admission
 from orgmap.shared.errors import ConfigurationError
@@ -29,8 +32,18 @@ class MCPSettings(BaseSettings):
 
 class AgentClient:
     def __init__(self, settings: ModelSettings, mcp: MCPSettings, admission: Admission) -> None:
+        self.admission = admission
         self.settings = settings
         self.mcp = mcp
+
+    def context_policy(self) -> dict:
+        return self.settings.context.model_dump()
+
+    async def report_fits(self, report: str) -> bool:
+        counter = TokenCounter(
+            self.settings.require("researcher"), self.settings.context, self.settings.timeout_s
+        )
+        return await asyncio.to_thread(counter.text, report) <= self.settings.context.report
 
     def rates(self) -> tuple[float | None, float | None]:
         endpoint = self.settings.require("researcher")

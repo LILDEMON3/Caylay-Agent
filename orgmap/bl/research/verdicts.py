@@ -142,7 +142,9 @@ def critique_next(review: Review, scope: RunScope) -> bool:
     if not pending:
         return False
     row = pending[0]
-    result = review.ask(scope, "critique", row, Critique)
+    # Keep the first model's rationale and confidence out of the independent review.
+    check = {k: row[k] for k in ("person_id", "question", "value", "evidence")}
+    result = review.ask(scope, "critique", check, Critique)
     state = "flagged" if result.supported == "none" else "accepted"
     confidence = row["confidence"]
     if result.supported != "none":

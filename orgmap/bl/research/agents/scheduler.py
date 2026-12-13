@@ -78,7 +78,8 @@ class Scheduler:
 
     async def execute(self, item: Data) -> bool:
         actor = item["claimed_by"]
-        graph = self.team.build(actor, item)
+        investigators = self.team.investigators(actor, item)
+        graph = self.team.build(actor, item, investigators)
         config: RunnableConfig = {
             "configurable": {"thread_id": actor},
             "recursion_limit": self.policy.recursion_limit,
@@ -100,9 +101,10 @@ class Scheduler:
             text = json.dumps(dict(item=item, specialist=ROLES[item["question"]]))
             data = {"messages": [{"role": "user", "content": text}]}
         with self.service.tracer.span("research.agent"):
-            result = await asyncio.wait_for(
-                graph.ainvoke(data, config), timeout=self.policy.agent_seconds
-            )
+            async with asyncio.timeout(self.policy.agent_seconds):
+                if investigators and not state.interrupts:
+                    await investigators.resume()
+                result = await graph.ainvoke(data, config)
         if interrupted := result.get("__interrupt__"):
             self.remember(item, interrupted)
             return True

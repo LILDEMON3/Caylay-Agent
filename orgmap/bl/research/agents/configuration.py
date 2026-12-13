@@ -6,12 +6,24 @@ from hashlib import sha256
 
 from orgmap.dal.interfaces.research import Versions
 from orgmap.shared.errors import ConfigurationError
+from orgmap.shared.inference_constants import INVESTIGATE
 from orgmap.shared.models.scope import RunScope
 from orgmap.shared.research_config import AgentPolicy
 
 from ..constants import PRIVACY, PROMPTS
 from ..verdicts import catalog
-from .constants import COORDINATE, GRANTS, ORCHESTRATOR, PROTOCOL, SKILLS, SPECS
+from .constants import (
+    COORDINATE,
+    GRANTS,
+    INVESTIGATION_INSTRUCTIONS,
+    INVESTIGATORS,
+    LEAF_PROMPT,
+    ORCHESTRATOR,
+    PROTOCOL,
+    READ_TOOLS,
+    SKILLS,
+    SPECS,
+)
 
 
 @dataclass(frozen=True)
@@ -22,7 +34,9 @@ class Configuration:
     digest: str
 
 
-def configure(scope: RunScope, versions: Versions, model: str, extras: list[str]) -> Configuration:
+def configure(
+    scope: RunScope, versions: Versions, model: str, extras: list[str], context: dict
+) -> Configuration:
     def pin(kind: str, name: str, default: str) -> str:
         content = versions.pinned(scope, kind, name)
         if content is None:
@@ -53,7 +67,23 @@ def configure(scope: RunScope, versions: Versions, model: str, extras: list[str]
         for name, desc in SPECS.items()
     }
     prompts[ORCHESTRATOR] = pin("prompt", ORCHESTRATOR, COORDINATE) + PRIVACY
+    if policy.max_depth > 1:
+        for role, specialties in INVESTIGATORS.items():
+            if INVESTIGATE not in policy.allowlists[role]:
+                continue
+            prompts[role] += "\n" + INVESTIGATION_INSTRUCTIONS + ", ".join(specialties)
+        prompts["investigator"] = pin("prompt", "investigator", LEAF_PROMPT) + PRIVACY
     reviews = {k: pin("prompt", k, v) for k, v in PROMPTS.items()}
-    material = [policy.model_dump(), skills, prompts, reviews, model, extras, SPECS]
+    material = [
+        policy.model_dump(),
+        skills,
+        prompts,
+        reviews,
+        model,
+        extras,
+        SPECS,
+        context,
+        {k: sorted(v) for k, v in READ_TOOLS.items()},
+    ]
     digest = sha256(json.dumps(material, sort_keys=True).encode()).hexdigest()
     return Configuration(policy, skills, prompts, digest)

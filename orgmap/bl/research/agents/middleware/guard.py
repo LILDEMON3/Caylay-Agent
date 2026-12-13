@@ -12,6 +12,7 @@ from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.types import Command
 
 from orgmap.dal.interfaces.research import ResearchStore
+from orgmap.shared.inference_constants import INVESTIGATE
 from orgmap.shared.logging import log_context
 from orgmap.shared.models.research import Data
 from orgmap.shared.models.scope import RunScope
@@ -123,7 +124,7 @@ class Guard(AgentMiddleware):
                 outcome = "success"
                 return result
         finally:
-            if outcome == "denied" or name in BUILTINS | {"task", "read_run_summary"}:
+            if outcome == "denied" or name in BUILTINS | {"task", "read_run_summary", INVESTIGATE}:
                 self.budget.store.audit(
                     self.budget.scope,
                     actor=self.actor,

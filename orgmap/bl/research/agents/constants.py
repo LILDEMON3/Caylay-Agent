@@ -1,6 +1,7 @@
 """Tier: BL · Reviewed default procedures, names and tool grants for stage 7."""
 
 from orgmap.shared.graph_constants import GRAPH_TOOLS
+from orgmap.shared.inference_constants import INVESTIGATE
 
 from ..constants import VIEWS
 
@@ -40,7 +41,7 @@ COMMON = {
     "preview_tree",
     *GRAPH_TOOLS,
 }
-DECIDE = {"mark_unresolved", "submit_verdict"}
+DECIDE = {"mark_unresolved", "submit_verdict", INVESTIGATE}
 GRANTS = {
     ORCHESTRATOR: COMMON | {"claim_items", "release_item", "propose_expansion"},
     IDENTITY: COMMON | DECIDE | {"resolve_entity", "merge_persons", "split_person"},

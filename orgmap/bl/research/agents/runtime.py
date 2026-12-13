@@ -38,6 +38,7 @@ class Runtime:
             self.service.review.versions,
             getattr(chat, "model_name", type(chat).__name__),
             [tool.name for tool in extras],
+            self.gateway.context_policy(),
         )
         accounting = ModelAccounting(scope, self.service.store, config.digest, self.gateway.rates())
         budget = Budget(scope, self.service.store, config.policy, accounting)

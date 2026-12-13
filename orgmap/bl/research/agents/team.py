@@ -14,11 +14,13 @@ from langgraph.store.base import BaseStore
 from pydantic import ValidationError
 
 from orgmap.dal.interfaces.agents import AgentGateway
+from orgmap.shared.inference_constants import INVESTIGATE
 from orgmap.shared.models.research import Data
 
 from ..service import ResearchError, ResearchService
 from .configuration import Configuration
-from .constants import ORCHESTRATOR, SPECS
+from .constants import ORCHESTRATOR, ROLES, SPECS
+from .investigators import Investigators
 from .middleware.guard import Budget, Guard
 
 
@@ -77,16 +79,44 @@ class Team:
             handle_validation_error=True,
         )
 
-    def role(self, name: str, thread: str, item: Data) -> tuple[list[BaseTool], Guard]:
-        tools = [self.wrapper(tool, thread, item) for tool in self.config.policy.allowlists[name]]
+    def role(
+        self, name: str, thread: str, item: Data, investigators: Investigators | None = None
+    ) -> tuple[list[BaseTool], Guard]:
+        tools = [
+            self.wrapper(tool, thread, item)
+            for tool in self.config.policy.allowlists[name]
+            if tool != INVESTIGATE
+        ]
+        if investigators and name == investigators.role:
+            tools.append(investigators.tool())
         tools.extend(self.extras)
         guard = Guard(name, thread, item, {t.name for t in tools}, self.budget, self.service.tracer)
         return tools, guard
 
-    def build(self, thread: str, item: Data) -> CompiledStateGraph:
+    def investigators(self, thread: str, item: Data) -> Investigators | None:
+        if (
+            self.config.policy.max_depth == 1
+            or INVESTIGATE not in self.config.policy.allowlists[ROLES[item["question"]]]
+        ):
+            return None
+        return Investigators(
+            thread,
+            item,
+            self.budget,
+            self.config,
+            self.gateway,
+            self.model,
+            self.saver,
+            self.service.tracer,
+            self.wrapper,
+        )
+
+    def build(
+        self, thread: str, item: Data, investigators: Investigators | None = None
+    ) -> CompiledStateGraph:
         agents: list[SubAgent] = []
         for name, desc in SPECS.items():
-            tools, guard = self.role(name, thread, item)
+            tools, guard = self.role(name, thread, item, investigators)
             agents.append(
                 SubAgent(
                     name=name,

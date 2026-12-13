@@ -10,3 +10,4 @@
 **/*.pyc
 **/.env*
 **/*.duckdb*
+orgmap/presentation/web/

@@ -12,3 +12,6 @@ __pycache__/
 .uv-cache/
 
 run-data/
+
+node_modules/
+dist/

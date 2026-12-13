@@ -1,0 +1,1 @@
+INSERT INTO extractor_configs VALUES (?, ?) ON CONFLICT DO NOTHING

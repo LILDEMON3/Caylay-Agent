@@ -1,3 +1,22 @@
+x-runtime: &runtime
+  build: .
+  env_file:
+    - path: .env.runtime
+      required: false
+  environment:
+    ORGMAP_REGISTRY_HOST: postgres
+    ORGMAP_REGISTRY_PORT: "5432"
+    ORGMAP_REGISTRY_DATABASE: ${ORGMAP_REGISTRY_DATABASE:-orgmap_registry}
+    ORGMAP_REGISTRY_USER: ${ORGMAP_REGISTRY_USER:-orgmap}
+    ORGMAP_REGISTRY_PASSWORD: ${ORGMAP_REGISTRY_PASSWORD:?Set a local registry password in .env}
+    ORGMAP_WORKSPACE_ROOT: /data
+  depends_on:
+    postgres:
+      condition: service_healthy
+  volumes:
+    - workspace:/data
+  init: true
+
 services:
   postgres:
     image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
@@ -21,5 +40,28 @@ services:
       timeout: 3s
       retries: 10
 
+  api:
+    <<: *runtime
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-3010}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  worker:
+    <<: *runtime
+    command: ["python", "-m", "orgmap.app.worker"]
+    stop_grace_period: 2m
+
+  # Add MinIO when large payloads require an external object store.
+
 volumes:
+  workspace:
   postgres_data:

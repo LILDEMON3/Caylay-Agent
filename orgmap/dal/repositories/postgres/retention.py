@@ -23,6 +23,8 @@ def sweep(db: PostgresConnections, volume: VolumeWorkspace, scope: OrganizationS
             # A crash after file removal is recoverable by repeating the metadata transaction.
             if directory.exists():
                 rmtree(directory)
+            if conn.scalar(statement(sql.HAS_AGENTS)):
+                conn.execute(statement(sql.CLEANUP_AGENTS), params)
             conn.execute(statement(sql.FINISH_CLEANUP), params)
             completed += 1
     return completed

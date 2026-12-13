@@ -1,0 +1,104 @@
+"""Tier: BL · Give conflicts one bounded review and edit durable results without model calls."""
+
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
+from uuid import uuid4
+
+import structlog
+
+from orgmap.bl.assembly.tree import Policy, assemble
+from orgmap.dal.interfaces.results import ResearchReader, ResultStore
+from orgmap.shared.models.results import Correction, Decision, Snapshot, Tree
+from orgmap.shared.models.scope import RunScope
+
+
+class ResultMissing(Exception):
+    """The run has no published result yet."""
+
+
+class StaleSnapshot(Exception):
+    """The caller must inspect intervening corrections."""
+
+
+class InvalidCorrection(Exception):
+    """The proposed change has no linked person or verified evidence."""
+
+
+class Results:
+    def __init__(self, store: ResultStore) -> None:
+        self.store = store
+
+    def current(self, scope: RunScope) -> Snapshot:
+        snapshot = self.store.load(scope)
+        if snapshot is None:
+            raise ResultMissing
+        return snapshot
+
+    def correct(self, scope: RunScope, change: Correction) -> Tree:
+        previous = self.current(scope)
+        if previous.tree.snapshot_id != change.snapshot_id:
+            raise StaleSnapshot
+        if change.person_id not in previous.cards:
+            raise InvalidCorrection
+        if change.question == "manager" and (
+            change.value not in previous.cards or change.value == change.person_id
+        ):
+            raise InvalidCorrection
+        citations = {
+            e.evidence_id: e
+            for c in previous.cards.values()
+            for d in c.facts.values()
+            for e in d.evidence
+        }
+        if set(change.evidence_ids) - citations.keys():
+            raise InvalidCorrection
+        previous.inputs.decisions.append(
+            Decision(
+                verdict_id=str(uuid4()),
+                person_id=change.person_id,
+                question=change.question,
+                value=change.value,
+                reasoning=change.reasoning,
+                created_at=datetime.now(UTC),
+                source="human",
+                confidence="high",
+                evidence=[citations[k] for k in dict.fromkeys(change.evidence_ids)],
+            )
+        )
+        result = assemble(scope, previous.inputs, Policy.model_validate(previous.method_params))
+        if not self.store.publish(scope, change.snapshot_id, result):
+            raise StaleSnapshot
+        structlog.get_logger().info("correction.published", outcome="success")
+        return result.tree
+
+
+class Assembly:
+    def __init__(
+        self,
+        reader: ResearchReader,
+        store: ResultStore,
+        policy: Policy,
+        review: Callable[[RunScope, dict[str, Any]], None],
+    ) -> None:
+        self.reader = reader
+        self.store = store
+        self.policy = policy
+        self.review = review
+
+    def run(self, scope: RunScope, payload: dict[str, Any]) -> None:
+        prior = self.store.load(scope)
+        edits = [d for d in prior.inputs.decisions if d.source == "human"] if prior else []
+        expected = prior.tree.snapshot_id if prior else None
+        for attempt in range(2):
+            inputs = self.reader.read(scope)
+            inputs.seed_rounds.update(dict.fromkeys(payload.get("seeds", []), 0))
+            inputs.decisions.extend(edits)
+            result = assemble(scope, inputs, self.policy)
+            flags = [f for f in result.flags if f.reason != "unresolved"]
+            if attempt or not flags or not self.reader.request_review(scope, flags):
+                break
+            structlog.get_logger().info("assembly.conflict_review", attempt=1)
+            self.review(scope, payload)
+        if not self.store.publish(scope, expected, result):
+            raise StaleSnapshot

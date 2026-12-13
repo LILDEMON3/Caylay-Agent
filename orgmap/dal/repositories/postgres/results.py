@@ -1,0 +1,38 @@
+"""Tier: DAL · Serialize publication per run so concurrent edits never disappear."""
+
+import json
+from uuid import UUID
+
+from orgmap.dal.repositories.postgres.connections import PostgresConnections, statement
+from orgmap.dal.repositories.postgres.constants import SQL_DIR
+from orgmap.shared.models.results import Snapshot
+from orgmap.shared.models.scope import RunScope
+
+
+class PostgresResults:
+    def __init__(self, db: PostgresConnections) -> None:
+        self.db = db
+
+    def load(self, scope: RunScope, snapshot_id: UUID | None = None) -> Snapshot | None:
+        with self.db.organization(scope) as conn:
+            params = {"run_id": scope.run_id, "snapshot_id": snapshot_id}
+            row = (
+                conn.execute(statement(SQL_DIR / "get_snapshot.sql"), params)
+                .mappings()
+                .one_or_none()
+            )
+            return Snapshot.model_validate(row) if row else None
+
+    def publish(self, scope: RunScope, expected: UUID | None, snapshot: Snapshot) -> bool:
+        values = {
+            k: json.dumps(v, allow_nan=False) for k, v in snapshot.model_dump(mode="json").items()
+        }
+        params = {
+            **values,
+            "run_id": scope.run_id,
+            "expected": expected,
+            "snapshot_id": snapshot.tree.snapshot_id,
+        }
+        with self.db.organization(scope) as conn:
+            conn.execute(statement(SQL_DIR / "lock_run.sql"), params).one()
+            return conn.scalar(statement(SQL_DIR / "publish_snapshot.sql"), params) is not None

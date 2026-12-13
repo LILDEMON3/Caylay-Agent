@@ -1,0 +1,4 @@
+CREATE OR REPLACE TEMP TABLE graph_pool AS
+SELECT account_id FROM graph_seeds WHERE $ego IS NULL
+UNION SELECT unnest($accepted::VARCHAR[]) WHERE $ego IS NULL
+UNION SELECT $ego::VARCHAR WHERE $ego IS NOT NULL

@@ -1,0 +1,104 @@
+"""Tier: Cross-cutting · Preserve the exact evidence used to build a published tree."""
+
+from datetime import datetime
+from typing import Literal
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from orgmap.shared.constants import NON_WHITESPACE
+
+type Confidence = Literal["low", "medium", "high"]
+
+
+class Citation(BaseModel):
+    msg_id: str
+    quote: str = Field(min_length=1)
+    start_char: int = Field(ge=0)
+    end_char: int = Field(gt=0)
+    match: str
+    score: float
+    evidence_id: str = ""
+    href: str = ""
+
+
+class Decision(BaseModel):
+    verdict_id: str
+    person_id: str
+    question: str
+    value: str
+    reasoning: str
+    confidence: Confidence
+    source: Literal["agent", "human"]
+    checker_result: str | None = None
+    alternatives: list[str] = []
+    evidence: list[Citation] = Field(min_length=1)
+    trace_id: str | None = None
+    created_at: datetime
+
+
+class Correction(BaseModel):
+    """Reuse a durable verified span, including when the conversation has expired."""
+
+    model_config = ConfigDict(extra="forbid")
+    snapshot_id: UUID
+    person_id: str
+    question: Literal[
+        "identity", "relation_to_unit", "unit", "function", "level", "manager", "works_on"
+    ]
+    value: str = Field(pattern=NON_WHITESPACE)
+    reasoning: str = Field(pattern=NON_WHITESPACE)
+    evidence_ids: list[str] = Field(min_length=1)
+
+
+class Flag(BaseModel):
+    person_id: str
+    question: str
+    reason: str
+    detail: str | None = None
+
+
+class AssemblyInput(BaseModel):
+    aliases: dict[str, str] = {}
+    decisions: list[Decision]
+    seed_rounds: dict[str, int]
+    unresolved: dict[str, list[str]] = {}
+
+
+class Card(BaseModel):
+    person_id: str
+    facts: dict[str, Decision] = {}
+    unresolved: list[str] = []
+
+
+class Node(BaseModel):
+    id: str
+    parentId: str | None = None
+    fields: dict[str, str]
+    links: list[str] = []
+
+
+class Change(BaseModel):
+    person_id: str
+    verdict: Decision
+    expansion_round: int | None
+
+
+class Tree(BaseModel):
+    snapshot_id: UUID = Field(default_factory=uuid4)
+    nodes: list[Node] = []
+    above: list[Node] = []
+    other_units: dict[str, list[Node]] = {}
+    service: list[Node] = []
+    external: list[Node] = []
+    removed_seeds: list[Change] = []
+    added_members: list[Change] = []
+    unresolved_seeds: list[str] = []
+
+
+class Snapshot(BaseModel):
+    inputs: AssemblyInput
+    tree: Tree
+    cards: dict[str, Card]
+    flags: list[Flag]
+    method_params: dict[str, float | int]

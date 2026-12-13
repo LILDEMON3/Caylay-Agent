@@ -4,7 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from orgmap.app import extract, graph, ingestion, preparation, research, resolve, verify
+from orgmap.app import assembly, extract, graph, ingestion, preparation, research, resolve, verify
 from orgmap.app.runtime import pipeline_service
 from orgmap.app.storage import build_edges, build_workspace
 from orgmap.app.tracing import get_tracer
@@ -45,6 +45,7 @@ def handlers(db: PostgresConnections, settings: Settings) -> dict[str, StageHand
         "check_run": check_run,
         **evidence,
         "research": research.build_handler(workspace, db, expand=expand),
+        "assemble": assembly.build_handler(workspace, db),
     }
 
 
@@ -56,4 +57,5 @@ def routers(db: PostgresConnections, settings: Settings) -> list[APIRouter]:
         extract.build_router(workspace, db),
         verify.build_router(workspace, db),
         research.build_router(workspace, db),
+        assembly.build_router(workspace, db),
     ]

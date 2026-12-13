@@ -185,3 +185,9 @@ See [phase 7 review and manual checks](phase7.md).
 The PostgreSQL saver and store initialized in both empty schemas. Lint and OpenAPI passed. No provider calls or approvals were simulated.
 
 See [phase 8 review and manual checks](phase8.md).
+
+## 2026-12-13 · Phase 9 · Assembly
+
+Lint, 25 OpenAPI paths and migration o0002_results on both empty runtime schemas passed. No real verdicts were supplied.
+
+See [phase 9 review and manual checks](phase9.md).

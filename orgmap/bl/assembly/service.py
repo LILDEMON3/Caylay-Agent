@@ -39,6 +39,10 @@ class Results:
             raise ResultMissing
         return snapshot
 
+    def vocabulary(self, scope: RunScope) -> Catalog | None:
+        body = self.versions.pinned(scope, "catalog", "organization")
+        return Catalog.model_validate_json(body) if body else None
+
     def correct(self, scope: RunScope, change: Correction) -> Tree:
         previous = self.current(scope)
         if previous.tree.snapshot_id != change.snapshot_id:

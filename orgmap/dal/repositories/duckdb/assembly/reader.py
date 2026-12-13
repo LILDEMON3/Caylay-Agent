@@ -28,8 +28,14 @@ class DuckResearchReader:
             rounds = dict(db.execute((SQL / "rounds.sql").read_text()).fetchall())
             pending = dict(db.execute((SQL / "pending.sql").read_text()).fetchall())
             aliases = dict(db.execute((SQL / "aliases.sql").read_text()).fetchall())
+            coverage = db.execute((SQL / "coverage.sql").read_text()).fetchall()
             return AssemblyInput(
-                aliases=aliases, decisions=decisions, seed_rounds=rounds, unresolved=pending
+                partial_people={p for p, _, partial in coverage if partial},
+                shadows={p for p, shadow, _ in coverage if shadow},
+                aliases=aliases,
+                decisions=decisions,
+                seed_rounds=rounds,
+                unresolved=pending,
             )
 
     def request_review(self, scope: RunScope, flags: list[Flag]) -> bool:

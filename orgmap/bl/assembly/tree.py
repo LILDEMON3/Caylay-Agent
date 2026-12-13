@@ -29,11 +29,14 @@ class Policy(BaseSettings):
         return self
 
 
-def classify(cards: dict[str, Card], rounds: dict[str, int]) -> Tree:
+def classify(cards: dict[str, Card], inputs: AssemblyInput) -> Tree:
     tree = Tree()
     for p, card in cards.items():
         node = Node(id=p, fields={q: v.value for q, v in card.facts.items()})
         relation = card.facts.get("relation_to_unit")
+        node.confidence = relation.confidence if relation else None
+        node.partial = p in inputs.partial_people
+        node.shadow = p in inputs.shadows
         kind = relation.value if relation else c.UNKNOWN
         if kind in c.MEMBERS:
             tree.nodes.append(node)
@@ -45,13 +48,15 @@ def classify(cards: dict[str, Card], rounds: dict[str, int]) -> Tree:
             tree.service.append(node)
         else:
             tree.external.append(node)
-        seed = rounds.get(p) == 0
+        seed = inputs.seed_rounds.get(p) == 0
         if relation is None:
             if seed:
                 tree.unresolved_seeds.append(p)
         elif seed != (kind in c.MEMBERS):
             changes = tree.removed_seeds if seed else tree.added_members
-            changes.append(Change(person_id=p, verdict=relation, expansion_round=rounds.get(p)))
+            changes.append(
+                Change(person_id=p, verdict=relation, expansion_round=inputs.seed_rounds.get(p))
+            )
     return tree
 
 
@@ -118,7 +123,7 @@ def check(tree: Tree, flags: list[Flag], policy: Policy) -> None:
 def assemble(scope: RunScope, inputs: AssemblyInput, policy: Policy) -> Snapshot:
     flags: list[Flag] = []
     cards = reconcile(scope, inputs, flags)
-    tree = classify(cards, inputs.seed_rounds)
+    tree = classify(cards, inputs)
     eligible = {node.id for node in tree.nodes + tree.above}
     parents = (
         edmonds_tree(candidates(cards, eligible, policy), policy.root_weight, sorted(eligible))

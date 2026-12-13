@@ -38,6 +38,10 @@ def router(service: ResearchService) -> APIRouter:
 
     routes.add_api_route("/tools/{tool_name}", invoke, methods=["POST"])
 
+    @routes.get("/expansion-rounds")
+    def rounds(scope: RunDep) -> Result:
+        return service.expansion_rounds(scope)
+
     @routes.get("/findings")
     def findings(
         scope: RunDep,

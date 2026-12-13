@@ -291,6 +291,13 @@ class ResearchService:
                 )
             )
 
+    def expansion_rounds(self, scope: RunScope) -> m.Result:
+        rows = self.store.view(scope, "v_expansion", self.policy.sql_timeout)
+        for row in rows:
+            for key in ("candidates", "accepted", "rejected"):
+                row[key] = json.loads(row[key])
+        return m.Result(rows=rows)
+
     def board(self, ctx: Invocation, request: m.Filters) -> m.Result:
         with self.store.transaction(ctx.scope) as tx:
             return m.Result(

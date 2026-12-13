@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException
 
 from orgmap.bl.assembly.service import InvalidCorrection, ResultMissing, Results, StaleSnapshot
 from orgmap.presentation.api.auth import RunDep
+from orgmap.shared.models.extraction import Catalog
 from orgmap.shared.models.results import Card, Correction, Flag, Snapshot, Tree
 
 
@@ -19,6 +20,10 @@ def router(service: Results) -> APIRouter:
     @api.get("/tree")
     def tree(scope: RunDep) -> Tree:
         return current(scope).tree
+
+    @api.get("/vocabulary")
+    def vocabulary(scope: RunDep) -> Catalog | None:
+        return service.vocabulary(scope)
 
     @api.get("/flags")
     def flags(scope: RunDep) -> list[Flag]:

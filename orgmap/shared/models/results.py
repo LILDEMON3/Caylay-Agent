@@ -59,6 +59,8 @@ class Flag(BaseModel):
 
 
 class AssemblyInput(BaseModel):
+    partial_people: set[str] = set()
+    shadows: set[str] = set()
     aliases: dict[str, str] = {}
     decisions: list[Decision]
     seed_rounds: dict[str, int]
@@ -72,6 +74,9 @@ class Card(BaseModel):
 
 
 class Node(BaseModel):
+    confidence: Confidence | None = None
+    partial: bool = False
+    shadow: bool = False
     id: str
     parentId: str | None = None
     fields: dict[str, str]

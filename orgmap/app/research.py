@@ -18,6 +18,7 @@ from orgmap.bl.research.service import ResearchService
 from orgmap.dal.gateways.agents.checkpoints import PostgresThreads
 from orgmap.dal.gateways.agents.client import AgentClient, MCPSettings
 from orgmap.dal.interfaces.workspace import Workspace
+from orgmap.dal.repositories.duckdb.assembly.reader import DuckResearchReader
 from orgmap.dal.repositories.duckdb.research_store import DuckResearch
 from orgmap.dal.repositories.postgres.connections import PostgresConnections
 from orgmap.dal.repositories.postgres.inference import RegistryAdmission
@@ -63,5 +64,6 @@ def build_handler(
             settings, MCPSettings(), RegistryAdmission(load_settings(), settings.global_slots)
         ),
         PostgresThreads(db),
+        DuckResearchReader(workspace),
         expand,
     ).run

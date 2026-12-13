@@ -4,10 +4,12 @@ import asyncio
 from collections.abc import Callable
 
 from orgmap.dal.interfaces.agents import AgentGateway, Threads
+from orgmap.dal.interfaces.results import ResearchReader
 from orgmap.shared.models.research import Data
 from orgmap.shared.models.scope import RunScope
 
 from ..service import ResearchService
+from .chart import finalize
 from .configuration import configure
 from .expansion import Expansion
 from .middleware.guard import Budget
@@ -22,8 +24,10 @@ class Runtime:
         service: ResearchService,
         gateway: AgentGateway,
         threads: Threads,
+        reader: ResearchReader,
         expand: Callable[[RunScope, Data], None] | None,
     ) -> None:
+        self.reader = reader
         self.service, self.gateway, self.threads, self.expand = service, gateway, threads, expand
 
     def run(self, scope: RunScope, payload: Data) -> None:
@@ -47,3 +51,5 @@ class Runtime:
             scheduler = Scheduler(team, payload)
             async with asyncio.timeout(config.policy.run_seconds):
                 await Expansion(scheduler, self.expand).run()
+                with self.service.tracer.span("research.orchestrator.chart"):
+                    await finalize(team, self.reader, payload.get("seeds", []))

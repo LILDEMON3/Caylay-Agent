@@ -12,3 +12,6 @@ HIGH = 3.0
 MAX_DEPTH = 10
 MAX_REPORTS = 30
 DOWNGRADE = {"high": "medium", "medium": "low", "low": "low"}
+
+CHART_BATCH = 8
+CHART_PREVIEW = 450

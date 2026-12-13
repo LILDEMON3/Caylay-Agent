@@ -7,6 +7,7 @@ from hashlib import sha256
 from orgmap.dal.interfaces.research import Versions
 from orgmap.shared.agent_config.prompts.context import DEFAULT_SUMMARY
 from orgmap.shared.agent_config.prompts.research import (
+    CHART,
     COORDINATE,
     INVESTIGATION_INSTRUCTIONS,
     LEAF_PROMPT,
@@ -69,6 +70,7 @@ def configure(
         for name, desc in SPECS.items()
     }
     prompts[ORCHESTRATOR] = pin("prompt", ORCHESTRATOR, COORDINATE) + PRIVACY
+    prompts["chart"] = pin("prompt", "chart", CHART) + PRIVACY
     if policy.max_depth:
         for role in GRANTS:
             if INVESTIGATE not in policy.allowlists[role]:

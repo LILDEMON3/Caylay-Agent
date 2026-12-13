@@ -43,3 +43,5 @@ READ_TOOLS = {
     "manager": SEARCH | {"powerrank", "springrank", "session_starter_balance"},
 }
 CUSTOM_TOOLS = set.union(*READ_TOOLS.values()) | {"sql_query", "preview_tree"}
+
+CHART_READS = {"get_sources", "get_dossier", "get_transcript", "read_findings"}

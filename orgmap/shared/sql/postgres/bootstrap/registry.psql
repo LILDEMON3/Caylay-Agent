@@ -1,0 +1,17 @@
+-- Run once on a fresh PostgreSQL 16+ cluster as a database administrator.
+-- Supply passwords or external authentication separately. No credentials in this script.
+\set ON_ERROR_STOP on
+\getenv registry ORGMAP_REGISTRY_DATABASE
+\getenv app ORGMAP_REGISTRY_USER
+\getenv owner ORGMAP_MIGRATOR_USER
+CREATE ROLE :"owner" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+CREATE ROLE :"app" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+CREATE ROLE orgmap_registry_reader NOLOGIN;
+GRANT orgmap_registry_reader TO :"app" WITH INHERIT TRUE, SET FALSE;
+CREATE DATABASE :"registry";
+REVOKE ALL ON DATABASE :"registry" FROM PUBLIC;
+GRANT CONNECT ON DATABASE :"registry" TO :"app", :"owner";
+\connect :registry
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO :"app";
+GRANT USAGE, CREATE ON SCHEMA public TO :"owner";

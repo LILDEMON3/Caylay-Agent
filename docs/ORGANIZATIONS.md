@@ -1,5 +1,7 @@
 # Manual organization registration
 
+[Complete deployment guide](DEPLOYMENT.md) covers fresh external databases, both schemas, agent storage and moving hosts.
+
 Run from the project root. [Upgrade the registry](RUNBOOK.md#registry-upgrade)
 and manually [provision the organization database](SCHEMA.md#2-organization-databases)
 with both schemas and separate runtime logins. Use one canonical hostname.
@@ -48,7 +50,7 @@ Activation locks the registry row and opens each schema as its runtime login.
 It checks database, user, schema, effective schema privileges and the Alembic
 head. Failure leaves the previous status unchanged. Success prints
 `Organization status: active`. Each check then uses the normal runtime path
-and prints the environment and installed revision, currently `o0001_run_storage`.
+and prints the environment and installed revision, currently `o0004_optimization`.
 These checks do not exercise every table privilege. Coordinate migrations
 separately since the registry lock covers only the organization record.
 
@@ -68,3 +70,16 @@ and retains them until shutdown. Size PostgreSQL for the sum across active
 logins, processes and both legs. If the registry is unavailable, new lookups
 fail even for pooled connections. Restart processes to release idle pools
 for retired routes.
+
+## Compare two real organizations
+
+After enabling both, use the actual IDs to inspect the four runtime routes.
+
+```sh
+.venv/bin/python -m orgmap.app.cli.isolation "$FIRST_ORG_ID" "$SECOND_ORG_ID"
+```
+
+Expect four lines with ID, schema, database, login and revision. The command
+checks separate endpoints and effective schema privileges using real runtime
+connections. A nonzero exit indicates a failure. It cannot identify DNS aliases,
+verify all possible inherited role switches, or replace reviewing CONNECT grants.

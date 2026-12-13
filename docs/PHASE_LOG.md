@@ -131,3 +131,137 @@ routing. Run `make lint` and the guide's inspection commands. Local PostgreSQL
 prepared all five new statements. The CLI listed zero organizations and the
 registry remained at r0001_organizations. No organization rows were inserted.
 Activation and cross-organization verification await real provisioned databases.
+
+## 2026-12-12 · Phase 0 · Execution and isolation
+
+Locked lint passed. FastAPI health returned ok from the local registry. Applied empty registry, test and prod schemas in an isolated PostgreSQL 16 instance and verified both runtime grants. Prepared 32 PostgreSQL statements and four DuckDB edge queries. The live registry has no organizations. Queue processing and cross-organization checks require operator-supplied data.
+
+See [phase 0 review and manual checks](API.md).
+
+## 2026-12-12 · Phase 1 · Canonical ingestion
+
+OpenAPI lists 12 paths. The locked environment passed lint. Source replay, restart and direction reconciliation still need user exports.
+
+See [phase 1 review and manual checks](phase1.md).
+
+## 2026-12-12 · Phase 2 · Preparation
+
+Locked lint and OpenAPI generation passed with 16 paths. Chronological replay awaits real sessions.
+
+See [phase 2 review and manual checks](phase2.md).
+
+## 2026-12-12 · Phase 3 · Graph evidence
+
+All four import rules, Ruff and mypy passed. Real rankings and memory bounds still need representative inputs.
+
+See [phase 3 review and manual checks](phase3.md).
+
+## 2026-12-13 · Phase 4 · Extraction
+
+Locked lint passed and FastAPI generated 17 paths. Live extraction and cache reuse require a model endpoint and real conversations.
+
+See [phase 4 review and manual checks](phase4.md).
+
+## 2026-12-13 · Phase 5 · Quote verification
+
+Locked lint passed. No real evidence or checker endpoint was available for a regrade.
+
+See [phase 5 review and manual checks](phase5.md).
+
+## 2026-12-13 · Phase 6 · Entity resolution
+
+Lint and schema binding passed. Real candidate recall remains unevaluated.
+
+See [phase 6 review and manual checks](phase6.md).
+
+## 2026-12-13 · Phase 7 · Research tools
+
+OpenAPI generated 21 paths and lint passed. A full review against real evidence is still pending.
+
+See [phase 7 review and manual checks](phase7.md).
+
+## 2026-12-13 · Phase 8 · Agent execution
+
+The PostgreSQL saver and store initialized in both empty schemas. Lint and OpenAPI passed. No provider calls or approvals were simulated.
+
+See [phase 8 review and manual checks](phase8.md).
+
+## 2026-12-13 · Phase 9 · Assembly
+
+Lint, 25 OpenAPI paths and migration o0002_results on both empty runtime schemas passed. No real verdicts were supplied.
+
+See [phase 9 review and manual checks](phase9.md).
+
+## 2026-12-13 · Phase 10 · Feedback and versioning
+
+Lint and 36 API paths passed. Applied registry r0002_base and organization o0003_feedback to isolated PostgreSQL. No production promotion was performed.
+
+See [phase 10 review and manual checks](phase10.md).
+
+## 2026-12-13 · Phase 11 · Prompt optimization
+
+All 220 Python sources passed type checking and the API published 38 OpenAPI paths. Applied o0004_optimization to both isolated schemas. No model calls, trials, or promotions were run.
+
+See [phase 11 review and manual checks](phase11.md).
+
+## 2026-12-13 · Phase 12 · Cornucopia Console
+
+A standalone React console supports scoped organization switching, run history,
+monitoring, evidence review, ratings, corrections, traces and version control.
+Start the API and follow the [local demo and deployment guide](phase12.md).
+Type checking, architecture checks, clean UI builds, empty-schema SQL and
+local connectivity passed. Live organization review, Opik and GSLB checks
+require configured infrastructure and real runs.
+
+## 2026-12-13 · Keyless HTTP and console follow-up
+
+The [HTTP guide](API.md) covers immediate submission by organization name
+or ID and the explicit deferred workflow. The console lists active
+organizations and can submit a run. Deployment access replaces client
+keys. See [OpenShift cleanup](CONFIG.md#external-postgresql-and-openshift-cleanup)
+for external registry, organization database and volume requirements.
+
+The local registry returned an empty list in both environments. The pinned
+production API rejected a test request. The UI compiled and the API exposed
+45 paths. No real organization or input data was available for a live job.
+
+## 2026-12-13 · Phase 8.1 · Delegation and context management
+
+[Setup and manual review](phase8-1.md) covers custom read-only helpers,
+conversation summaries, shared budgets, evidence checks, recovery, parallel
+extraction and manager reviews. Run `make lint` and start the API using the
+[HTTP guide](API.md).
+
+Local checks covered formatting, typing, import boundaries, DuckDB empty-schema
+query planning, competing PostgreSQL sessions, byte-based prompt limits and the
+running API health and OpenAPI routes. No organization, transcripts or model
+endpoints were configured. Live Gemma tool use, exact token counts, throughput
+and cross-leg worker recovery remain deployment checks.
+
+## 2026-12-13 · Orchestrator review and evidence report
+
+Moved 264 existing SQL files without changing their contents. Added four
+DuckDB queries and a PostgreSQL registry lookup. Grouped the agent configuration.
+The final research pass chooses quoted reporting lines. Cornucopia offers a
+revision-specific HTML document and SVG. [Manual review](phase9.md#manual-review-with-real-data)
+includes checking quotes and corrections before and after workspace expiry.
+
+Local checks covered Python lint, types and layer contracts, the TypeScript
+build, all 11 assembly statements on an empty DuckDB schema, PostgreSQL registry
+connectivity and query planning, API OpenAPI media types, console forwarding
+and environment rejection. No organizations were registered. A live model run
+and visual inspection of populated downloads still require real source data.
+
+## 2026-12-13 · Mentions, evidence and deployment
+
+[Review instructions](phase12.md#evidence-and-mentions) cover the published
+mention table and 18 temporary research datasets. [Deployment](DEPLOYMENT.md)
+covers PostgreSQL setup, upgrades, table inspection and host moves.
+
+Ran both fresh bootstrap scripts on a disposable PostgreSQL 16 cluster. Applied
+the registry and both schema histories, installed agent storage and repeated
+setup. Both runtime roles passed the schema checks and the empty mention
+read. Checked 13 assembly statements and 18 evidence reads against empty
+DuckDB tables. The console build, API and proxy health checks passed. No real
+organizations, source transcripts or inference service were available for
+populated report review or actual failover testing.

@@ -1,0 +1,32 @@
+@font-face {
+  font-family: Oswald;
+  src: url(/fonts/oswald.woff2);
+  font-weight: 200 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Outfit;
+  src: url(/fonts/outfit.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --ink: #06065c;
+  --rail: #040456;
+  --deep: #00003e;
+  --blue: #1616ed;
+  --wash: #eaeaff;
+  --paper: #f7f7f8;
+  --shade: #eeeef1;
+  --rule: #dcdce5;
+  --muted: #606386;
+  --yellow: #fbff4c;
+  --ok: #007657;
+  --danger: #a32c43;
+  --display: Oswald, 'Arial Narrow', sans-serif;
+  --body: Outfit, Arial, sans-serif;
+  --pad: clamp(24px, 3.4vw, 68px);
+  --gap: 16px;
+  --side: clamp(244px, 21vw, 324px);
+  --frame: 4px;
+}

@@ -1,5 +1,7 @@
 # Local PostgreSQL
 
+[Complete deployment guide](DEPLOYMENT.md) covers fresh external databases, both schemas, agent storage and moving hosts.
+
 Run commands from the project root. Compose starts PostgreSQL alone. The API and
 worker come later. Run registry upgrades separately. This workspace already has a local .env file.
 
@@ -27,7 +29,7 @@ docker compose ps
 Expect a healthy PostgreSQL 16 service on loopback. The health check logs in
 over TCP with the registry role. The named volume persists across restarts.
 On first initialization the official image creates the registry database and
-runs local-registry.sql to create a limited login. The administrator remains
+runs orgmap/shared/sql/postgres/bootstrap/local-registry.sql to create a limited login. The administrator remains
 separate. Bootstrap runs only on an empty volume. Changing passwords in .env
 alone does not rotate database credentials on an existing volume.
 
@@ -42,7 +44,7 @@ pending registry revisions from the project root, run
 .venv/bin/python -m orgmap.app.cli.migrate registry upgrade
 ```
 
-Expect `r0001_organizations (head)` for Step 0.6.2. A second run reports the
+Expect `r0002_base (head)` at this release. A second run reports the
 same revision. No organization database is created. To check the application
 login's permissions on the local instance, run
 
@@ -72,7 +74,7 @@ the trusted, locally generated file. These commands require a POSIX shell.
   . ./.env.migrate
   set +a
   docker compose exec -T -e ORGMAP_MIGRATOR_USER -e ORGMAP_MIGRATOR_PASSWORD postgres \
-    sh -c 'psql -X -U postgres -d "$POSTGRES_DB"' < local-migrator.sql
+    sh -c 'psql -X -U postgres -d "$POSTGRES_DB"' < orgmap/shared/sql/postgres/bootstrap/local-migrator.sql
 )
 ```
 
@@ -180,6 +182,6 @@ with open_databases(load_settings()) as db:
 PY
 ```
 
-Expect registry head `r0001_organizations` and organization head `o0001_run_storage`
+Expect registry head `r0002_base` and organization head `o0004_optimization`
 for test and prod. Only the registry is inspected live here. For live
 organization commands see the [CLI guide](MIGRATIONS.md#organization-databases).

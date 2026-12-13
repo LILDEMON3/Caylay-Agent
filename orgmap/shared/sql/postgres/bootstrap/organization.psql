@@ -1,0 +1,18 @@
+-- Run once per new database. Choose three new login names unique to this organization.
+-- The operator provisions authentication separately before running Alembic.
+\set ON_ERROR_STOP on
+\getenv db DB_NAME
+\getenv owner ORGMAP_ORGANIZATION_MIGRATOR_USER
+\getenv test_user TEST_USER
+\getenv prod_user PROD_USER
+CREATE ROLE :"owner" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+CREATE ROLE :"test_user" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+CREATE ROLE :"prod_user" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+CREATE DATABASE :"db";
+REVOKE ALL ON DATABASE :"db" FROM PUBLIC;
+GRANT CONNECT ON DATABASE :"db" TO :"owner", :"test_user", :"prod_user";
+\connect :db
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+CREATE SCHEMA test AUTHORIZATION :"owner";
+CREATE SCHEMA prod AUTHORIZATION :"owner";
+REVOKE ALL ON SCHEMA test, prod FROM PUBLIC;

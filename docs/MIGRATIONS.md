@@ -1,5 +1,7 @@
 # Migration CLI
 
+[Complete deployment guide](DEPLOYMENT.md) covers fresh external databases, both schemas, agent storage and moving hosts.
+
 Run from the project root after `make lint` installs the locked environment.
 See [local setup](RUNBOOK.md#registry-upgrade) for the PostgreSQL login and grants.
 
@@ -21,13 +23,13 @@ See [local setup](RUNBOOK.md#registry-upgrade) for the PostgreSQL login and gran
 | `downgrade --to REVISION --confirm-downgrade` | Undo revisions newer than the given exact destination |
 
 **Omitting the action defaults to upgrade** for compatibility. Use `current`
-to inspect without applying changes. At Step 0.6.2, the local registry prints
-`r0001_organizations (head)`. Repeating an upgrade at head has no schema effect.
+to inspect without applying changes. At this release an upgraded registry prints
+`r0002_base (head)`. Repeating an upgrade at head has no schema effect.
 
 ## Organization databases
 
 History, heads and revision generation work offline. Test and prod share the
-same files. Each schema independently tracks its progress to `o0001_run_storage`.
+same files. Each schema independently tracks its progress to `o0004_optimization`.
 
 ```sh
 .venv/bin/python -m orgmap.app.cli.migrate organization history
@@ -46,7 +48,7 @@ the runtime logins and registry migrator. Set `ORG_ID` to the registered ID.
 .venv/bin/python -m orgmap.app.cli.migrate organization upgrade --id "$ORG_ID" --env test
 ```
 
-Expect `o0001_run_storage (head)`. Review test before updating production.
+Expect `o0004_optimization (head)`. Review test before updating production.
 
 ```sh
 .venv/bin/python -m orgmap.app.cli.migrate organization upgrade --id "$ORG_ID" --env prod
@@ -68,7 +70,8 @@ Choose one history. Run this only when starting a new migration.
 
 Alembic writes a file under `orgmap/dal/migrations/organization/`. Use `registry`
 for registry changes. Implement both generated functions before upgrading.
-They raise NotImplementedError until filled in. Keep SQL alongside the revision
+They raise NotImplementedError until filled in. Keep the matching revision SQL in
+`orgmap/shared/sql/postgres/migrations/{organization,registry}/`
 and commit both files together. Leave previously applied revisions unchanged.
 
 ## Rollback and errors

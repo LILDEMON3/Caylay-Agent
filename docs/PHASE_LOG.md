@@ -131,3 +131,39 @@ routing. Run `make lint` and the guide's inspection commands. Local PostgreSQL
 prepared all five new statements. The CLI listed zero organizations and the
 registry remained at r0001_organizations. No organization rows were inserted.
 Activation and cross-organization verification await real provisioned databases.
+
+## 2026-12-12 · Phase 0 · Execution and isolation
+
+Locked lint passed. FastAPI health returned ok from the local registry. Applied empty registry, test and prod schemas in an isolated PostgreSQL 16 instance and verified both runtime grants. Prepared 32 PostgreSQL statements and four DuckDB edge queries. The live registry has no organizations. Queue processing and cross-organization checks require operator-supplied data.
+
+See [phase 0 review and manual checks](API.md).
+
+## 2026-12-12 · Phase 1 · Canonical ingestion
+
+OpenAPI lists 12 paths. The locked environment passed lint. Source replay, restart and direction reconciliation still need user exports.
+
+See [phase 1 review and manual checks](phase1.md).
+
+## 2026-12-12 · Phase 2 · Preparation
+
+Locked lint and OpenAPI generation passed with 16 paths. Chronological replay awaits real sessions.
+
+See [phase 2 review and manual checks](phase2.md).
+
+## 2026-12-12 · Phase 3 · Graph evidence
+
+All four import rules, Ruff and mypy passed. Real rankings and memory bounds still need representative inputs.
+
+See [phase 3 review and manual checks](phase3.md).
+
+## 2026-12-13 · Phase 4 · Extraction
+
+Locked lint passed and FastAPI generated 17 paths. Live extraction and cache reuse require a model endpoint and real conversations.
+
+See [phase 4 review and manual checks](phase4.md).
+
+## 2026-12-13 · Phase 5 · Quote verification
+
+Locked lint passed. No real evidence or checker endpoint was available for a regrade.
+
+See [phase 5 review and manual checks](phase5.md).

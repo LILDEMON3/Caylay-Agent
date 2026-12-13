@@ -3,6 +3,10 @@
 from contextlib import AbstractContextManager, nullcontext
 from typing import Protocol
 
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+
+from orgmap.shared.constants import TraceDefaults
+
 
 class Tracer(Protocol):
     """Keep trace ownership and error reporting inside the configured provider."""
@@ -17,3 +21,13 @@ class DisabledTracer:
 
     def span(self, name: str) -> AbstractContextManager[None]:
         return nullcontext()
+
+
+class TraceSettings(BaseModel):
+    """Require explicit exporter selection before loading any SDK."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    provider: str = TraceDefaults.DISABLED
+    url: HttpUrl | None = None
+    project: str = Field(default=TraceDefaults.PROJECT, min_length=1)

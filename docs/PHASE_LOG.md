@@ -161,3 +161,9 @@ See [phase 3 review and manual checks](phase3.md).
 Locked lint passed and FastAPI generated 17 paths. Live extraction and cache reuse require a model endpoint and real conversations.
 
 See [phase 4 review and manual checks](phase4.md).
+
+## 2026-12-13 · Phase 5 · Quote verification
+
+Locked lint passed. No real evidence or checker endpoint was available for a regrade.
+
+See [phase 5 review and manual checks](phase5.md).

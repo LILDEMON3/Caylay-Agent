@@ -171,3 +171,9 @@ See [phase 3 review and manual checks](phase3.md).
 Pass one rendered conversation at a time to the model and commit its typed claims, evidence and segment acts together. Rebuild the graph after extraction to include acts.
 
 See [phase 4 review and manual checks](phase4.md).
+
+## 2026-12-13 · Phase 5 · Quote verification
+
+Store the source slice and its offsets. Align within the conversation before applying fuzzy thresholds and a conservative independent regrade.
+
+See [phase 5 review and manual checks](phase5.md).

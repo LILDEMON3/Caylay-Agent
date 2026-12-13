@@ -209,3 +209,12 @@ or deletion jobs are enabled by this migration.
    per database and verify both schema versions before enabling a route.
 4. Confirm role isolation and recovery on manually supplied organization
    databases. Do not seed records or create organizations automatically.
+
+## Phase 8.1 · Delegated work
+
+The per-run DuckDB table `investigations` stores one assignment per stable
+`investigation_id`. Fields include `item_id`, originating role, parent ID,
+depth, JSON assignment, status, attempt count, optional JSON report and update time.
+Statuses are pending, running, complete and failed. The workspace TTL removes it.
+PostgreSQL uses existing LangGraph checkpoints and session advisory locks in the
+registry. There is no new durable transcript table or Alembic revision.

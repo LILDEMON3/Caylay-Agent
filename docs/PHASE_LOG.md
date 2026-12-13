@@ -224,3 +224,16 @@ for external registry, organization database and volume requirements.
 The local registry returned an empty list in both environments. The pinned
 production API rejected a test request. The UI compiled and the API exposed
 45 paths. No real organization or input data was available for a live job.
+
+## 2026-12-13 · Phase 8.1 · Delegation and context management
+
+[Setup and manual review](phase8-1.md) covers custom read-only helpers,
+conversation summaries, shared budgets, evidence checks, recovery, parallel
+extraction and manager reviews. Run `make lint` and start the API using the
+[HTTP guide](API.md).
+
+Local checks covered formatting, typing, import boundaries, DuckDB empty-schema
+query planning, competing PostgreSQL sessions, byte-based prompt limits and the
+running API health and OpenAPI routes. No organization, transcripts or model
+endpoints were configured. Live Gemma tool use, exact token counts, throughput
+and cross-leg worker recovery remain deployment checks.

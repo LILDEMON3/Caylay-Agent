@@ -4,6 +4,8 @@
 
 [Submit a run in one POST](docs/API.md#start-a-run-by-name) · [External PostgreSQL and cleanup](docs/CONFIG.md#external-postgresql-and-openshift-cleanup)
 
+[Configure Gemma, delegate investigations and review summaries](docs/phase8-1.md)
+
 Phase 0 includes the package layout, [settings](docs/CONFIG.md), logging,
 storage interfaces and a local PostgreSQL registry. See the
 [runbook](docs/RUNBOOK.md) to start the database and inspect a pooled connection.

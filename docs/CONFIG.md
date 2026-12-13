@@ -193,3 +193,11 @@ A new full analysis after expiry requires a new run ID.
 The standalone Node process reads `UI_ENV`, `BACKEND_URL`, `UI_HOST` and
 `UI_PORT` at startup. See the [test and production settings](phase12.md#serve-test-and-production-independently).
 These settings are independent of the Python process.
+
+## Research helpers and inference limits
+
+Use the [Phase 8.1 configuration guide](phase8-1.md#configure-the-inference-server)
+for the three model roles, serving tokenizer, context limits, concurrency and
+helper policy. Export the settings into the processes. The new global slot
+limit uses dedicated registry sessions on both legs. Budget additional connections
+for waiting callers and preserve session affinity to PostgreSQL.

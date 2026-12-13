@@ -12,8 +12,8 @@ only `other` until the organization supplies its own vocabulary. Review the
 In `schema.py`, `Literal[ids]` compiles option IDs into JSON Schema. Unions keep the
 function and level lists distinct even though the two share a section. Pydantic repeats
 validation locally and checks segment coverage. The fixed contract follows the versioned
-instructions and the conversation is a separate message. The extractor disables thinking
-to avoid empty structured responses. Research requests high reasoning effort.
+instructions and the conversation is a separate message. With provider hints enabled, the extractor disables thinking
+to avoid empty structured responses. Research requests high reasoning effort with the same setting. [Phase 8.1](phase8-1.md) disables both hints by default for Gemma and adds parallel extraction windows and context-aware splitting.
 
 `page.sql` selects only the earliest pending date. Each thread reads one conversation,
 makes the model call outside the workspace lock and commits a complete batch. The program

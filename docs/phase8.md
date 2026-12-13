@@ -1,5 +1,8 @@
 # Phase 8 · Research agents and expansion
 
+[Phase 8.1](phase8-1.md) extends these roles with dynamic read-only helpers,
+conversation summaries, provider-specific settings and shared inference limits.
+
 ## Runtime decisions recorded 2026-12-13
 
 The installed Deep Agents 0.3.3 package exposes `create_deep_agent`, `SubAgent`, middleware, backend factories, skills, checkpointing, a store and human interrupts. Its public factory does not accept `HarnessProfile`. The integration uses the installed interfaces directly. It also uses LangChain 1.6.0, langchain-openai 1.8.9, LangGraph 1.3.3, langgraph-checkpoint-postgres 3.3.0 and langchain-mcp-adapters 0.3.2. Review the locked versions before upgrading.
@@ -20,7 +23,7 @@ uv run python -m orgmap.app.cli.agent_storage --id "$ORG" --env test
 
 Each active research invocation opens one additional psycopg connection to the registered organization database. It verifies the login, database and schema and uses autocommit, dictionary rows and restricted checkpoint deserialization. Checkpoints can include transcript content. Retain them only for the recovery window. The cleanup statements match the run UUID followed by a slash, scoped to the authorized schema.
 
-Configure both researcher and checker endpoints as for extraction. The chat model uses high reasoning effort and requires provider token usage metadata. Missing accounting stops the worker. No model endpoints, budgets calibrated on real usage, API credentials or MCP deployment were supplied for a live run.
+Configure both researcher and checker endpoints as for extraction. The chat model requests high reasoning effort when provider hints are enabled and requires provider token usage metadata. Missing accounting stops the worker. No model endpoints, budgets calibrated on real usage, API credentials or MCP deployment were supplied for a live run.
 
 Optional MCP is disabled by default. Set `ORGMAP_MCP_URL`, `ORGMAP_MCP_TOKEN`, `ORGMAP_MCP_ORGANIZATION_ID` and `ORGMAP_MCP_ENV` in the process environment. The endpoint must use HTTPS, enforce a restricted read-only database role and serve a reviewed `read_run_summary` tool with organization_id, env and run_id fields. The adapter binds the authorized scope and exposes no model-controlled query text. It cannot verify remote PostgreSQL grants. Other server contracts require an adapter review.
 

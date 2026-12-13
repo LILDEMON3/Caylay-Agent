@@ -89,3 +89,12 @@ All paths below are relative to `/api/v1`. Choose a single `env` value. The UI p
 Person and flag reads accept an optional `snapshot_id`. Version changes
 accept `expected_name` alongside `expected_active`. The [review guide](phase12.md)
 walks through the workflow.
+
+## Review delegated investigations
+
+Use `GET /api/v1/{organization_id}/runs/{run_id}/investigations` on a run with
+a live workspace. Optional `item_id` filters by work question and `offset` skips
+rows in pages of 50. Use `POST tools/get_sources` under the same run URL with
+`claim_ids` and `msg_ids` arrays to verify the report. Both routes can expose
+sensitive evidence. Apply the same infrastructure access controls as for transcripts.
+See the [review walkthrough](phase8-1.md#manual-review-with-real-data).

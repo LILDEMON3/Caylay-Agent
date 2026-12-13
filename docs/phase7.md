@@ -12,6 +12,8 @@
 
 Use the prefix `ORGMAP_RESEARCH_`. Defaults are `BOUNDARY=3` conversations, `LEASE_SECONDS=1800`, `SQL_TIMEOUT=15` seconds, `FUZZY=90`, `TRIGRAM=0.65`, `CONTEST_MARGIN=0.2` relative support, `REBUTTAL_THRESHOLD=0.8`, `SIMILARITY_THRESHOLD=0.9`, `ARGUMENT_WEIGHT=1` and `PAIR_WEIGHT=1`. These choices require calibration on reviewed transcripts.
 
+[Phase 8.1](phase8-1.md) adds original source lookup and an investigation history. The critique now sees only the subject, question, proposed value and evidence.
+
 ## HTTP inspection
 
 Start with a run through entity resolution. Set RUN to its full API path including /api/v1, organization and /runs/{run_id}. The commands use the test environment. Append ?env=prod to the URL only for an authorized production inspection.

@@ -246,3 +246,19 @@ the API environment per deployment where test and production are separate.
 One submission queues work in one environment. Store the source references
 in the initial job transaction so a worker can retry binding them without a
 gap between run creation and scheduling.
+
+## 2026-12-13 · Dynamic research delegation and model capacity
+
+A fixed list of specialists cannot anticipate every evidence question. Keep the
+assigned specialist responsible for the verdict and let all research roles
+delegate focused read-only work. Use the existing LangGraph checkpointer and
+a run-local DuckDB ledger. Share one cap across descendants. A waiting parent
+must never occupy the last active slot. Store the transcript cursor in the worker
+input and carry a rolling report so a long conversation fits in small calls.
+
+Measure actual requests at the model gateway so tool definitions and internal
+summarization are included. Use the serving tokenizer for Gemma to avoid local
+template drift. Use dedicated registry session locks so the two legs share
+capacity without holding an organization transaction during network inference.
+Keep direct quote checks and withhold the original confidence and rationale
+during critique to reduce anchoring when all roles use the same model.

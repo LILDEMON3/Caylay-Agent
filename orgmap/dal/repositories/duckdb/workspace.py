@@ -53,7 +53,9 @@ class VolumeWorkspace:
             "enable_external_access": "false",
         }
         with self.exclusive(scope) as directory:
-            directory.mkdir(exist_ok=True)
+            # Browsing evidence after cleanup must not recreate a run directory.
+            if not read_only:
+                directory.mkdir(exist_ok=True)
             connection = duckdb.connect(
                 str(directory / constants.DATABASE_FILE), config=config, read_only=read_only
             )

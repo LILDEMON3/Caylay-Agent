@@ -1,7 +1,7 @@
 """Tier: DAL · Read only quoted verdicts, batch origins and unanswered questions."""
 
 import json
-from typing import Any
+from datetime import datetime
 from uuid import uuid5
 
 import duckdb
@@ -22,7 +22,7 @@ from orgmap.shared.sql.constants import DUCKDB
 SQL = DUCKDB / "assembly"
 
 
-type Sources = dict[tuple[str, int], tuple[Any, ...]]
+type Sources = dict[tuple[str, int], tuple[str, datetime, float | None, str | None, str]]
 
 
 def enrich(sources: Sources, key: str, citations: list[Citation]) -> None:
@@ -43,7 +43,7 @@ def mentions(db: duckdb.DuckDBPyConnection, sources: Sources) -> list[MentionGro
     groups: dict[str, MentionGroup] = {}
     rows = db.execute((SQL / "mentions.sql").read_text())
     names = [column[0] for column in rows.description]
-    for row in rows.fetchall():
+    while (row := rows.fetchone()) is not None:
         data = dict(zip(names, row, strict=True))
         if data["source_text"] != data["quote"] or not data["quote"].strip():
             raise ValueError("Mention no longer matches the original source")

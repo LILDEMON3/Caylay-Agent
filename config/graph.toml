@@ -1,0 +1,16 @@
+# Initial proposal only. Publish a new version whenever weights change.
+act_version = "initial-v1"
+
+[act_weights]
+command = 5
+assignment = 5
+approval = 4
+request = 3
+escalation = 3
+refusal = 2
+permission_request = 2
+report = 2
+question = 1
+answer = 1
+acknowledgement = 0.5
+other = 0

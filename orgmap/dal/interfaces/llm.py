@@ -15,6 +15,10 @@ class ModelFailure(Exception):
     """Safe to report without serializing a provider exception containing transcript data."""
 
 
+class ContextOverflow(ModelFailure):
+    """An indivisible request must be split by its producer before inference."""
+
+
 class LLMClient(Protocol):
     def complete[T: BaseModel](
         self,

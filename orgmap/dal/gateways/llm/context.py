@@ -6,14 +6,10 @@ from dataclasses import dataclass
 
 import httpx
 
-from orgmap.dal.interfaces.llm import ModelFailure
+from orgmap.dal.interfaces.llm import ContextOverflow, ModelFailure
 from orgmap.shared import inference_constants as limits
 from orgmap.shared.llm_config import ContextPolicy, ModelEndpoint
 from orgmap.shared.models.research import Data
-
-
-class ContextOverflow(ModelFailure):
-    """An indivisible request must be split by its producer before inference."""
 
 
 @dataclass(frozen=True)

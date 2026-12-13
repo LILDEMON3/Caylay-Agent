@@ -5,6 +5,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
 from functools import partial
+from itertools import batched
 
 import structlog
 
@@ -17,7 +18,7 @@ from orgmap.bl.extraction.schema import (
     validate_extraction,
 )
 from orgmap.dal.interfaces.extraction import ExtractionStore, UsageStore, VersionSource
-from orgmap.dal.interfaces.llm import LLMClient
+from orgmap.dal.interfaces.llm import ContextOverflow, LLMClient
 from orgmap.shared.llm_config import ModelSettings
 from orgmap.shared.logging import log_context
 from orgmap.shared.models.extraction import Batch, Catalog, Conversation, Extraction
@@ -34,7 +35,15 @@ class Program:
         self.cap = settings.input_cap - len(self.instructions.encode())
         self.overlap = settings.overlap
         model = settings.require("extractor")
-        fingerprint = [self.instructions, self.cap, self.overlap, model.model, model.base_url]
+        fingerprint = [
+            self.instructions,
+            self.cap,
+            self.overlap,
+            model.model,
+            model.base_url,
+            settings.context.model_dump(),
+            settings.provider_hints,
+        ]
         self.version = hashlib.sha256(json.dumps(fingerprint).encode()).hexdigest()
 
 
@@ -52,10 +61,33 @@ class Predictor:
             scope, Program(prompt, catalog, self.settings), self.store.get(scope, conversation_id)
         )
 
-    def extract(self, scope: RunScope, program: Program, conversation: Conversation) -> Extraction:
+    def extract(
+        self,
+        scope: RunScope,
+        program: Program,
+        conversation: Conversation,
+        pool: ThreadPoolExecutor | None = None,
+    ) -> Extraction:
         result = Extraction.model_validate({name: [] for name in Extraction.model_fields})
-        for content, tags in chunks(conversation, program.cap, program.overlap):
-            part = self.llm.complete(
+        blocks = chunks(conversation, program.cap, program.overlap)
+        for group in batched(blocks, self.settings.parallelism):
+            if pool is None or len(group) == 1:
+                parts = [self._part(scope, program, content, tags) for content, tags in group]
+            else:
+                futures = [
+                    pool.submit(copy_context().run, self._part, scope, program, content, tags)
+                    for content, tags in group
+                ]
+                parts = [future.result() for future in futures]
+            # Merge in source order regardless of completion time.
+            for part in parts:
+                merge(result, part)
+        validate_extraction(result, set(conversation.tags))
+        return restore_ids(conversation, result)
+
+    def _part(self, scope: RunScope, program: Program, content: str, tags: set[str]) -> Extraction:
+        try:
+            return self.llm.complete(
                 scope,
                 role="extractor",
                 purpose="conversation_extractor",
@@ -65,9 +97,20 @@ class Predictor:
                 output=program.output,
                 validate=partial(validate_extraction, tags=tags),
             )
-            merge(result, part)
-        validate_extraction(result, set(conversation.tags))
-        return restore_ids(conversation, result)
+        except ContextOverflow:
+            # A server can advertise a smaller window than the operator's byte cap.
+            # Both halves must strictly shrink, even with a large configured overlap.
+            header, *lines = content.rstrip("\n").split("\n")
+            if len(lines) < 2:
+                raise
+            mid = len(lines) // 2
+            overlap = min(mid - 1, program.overlap)
+            result = Extraction.model_validate({name: [] for name in Extraction.model_fields})
+            for block in (lines[:mid], lines[mid - overlap :]):
+                ids = {line.split("]", 1)[0].lstrip("[") for line in block}
+                merge(result, self._part(scope, program, "\n".join([header, *block]), ids))
+            validate_extraction(result, tags)
+            return result
 
 
 class Extractor:
@@ -90,19 +133,30 @@ class Extractor:
         program = Program(prompt, Catalog.model_validate_json(catalog), settings)
         store = self.predictor.store
         store.begin(scope, program.version, json.dumps(program.output.model_json_schema()))
-        with ThreadPoolExecutor(max_workers=settings.parallelism) as workers:
+        with (
+            ThreadPoolExecutor(max_workers=settings.parallelism) as parts,
+            ThreadPoolExecutor(max_workers=settings.parallelism) as workers,
+        ):
             while page := store.page(scope, program.version, settings.parallelism):
                 tasks = [
-                    workers.submit(copy_context().run, self._one, scope, program, conversation)
+                    workers.submit(
+                        copy_context().run, self._one, scope, program, conversation, parts
+                    )
                     for conversation in page
                 ]
                 for task in tasks:
                     task.result()
 
-    def _one(self, scope: RunScope, program: Program, conversation: Conversation) -> None:
+    def _one(
+        self,
+        scope: RunScope,
+        program: Program,
+        conversation: Conversation,
+        parts: ThreadPoolExecutor,
+    ) -> None:
         with log_context(scope, stage="extract", conversation_id=conversation.conversation_id):
             with self.tracer.span("conversation_extractor") as trace_id:
-                output = self.predictor.extract(scope, program, conversation)
+                output = self.predictor.extract(scope, program, conversation, parts)
                 self.predictor.store.save(
                     scope,
                     Batch(

@@ -2,7 +2,6 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
@@ -14,8 +13,9 @@ from sqlalchemy import URL
 from orgmap.dal.repositories.postgres.connections import PostgresConnections, statement
 from orgmap.shared.errors import ConfigurationError, DatabaseRoutingError
 from orgmap.shared.models.scope import OrganizationScope, RunScope
+from orgmap.shared.sql.constants import POSTGRES
 
-SQL = Path(__file__).with_name("sql")
+SQL = POSTGRES / "checkpoints"
 
 
 @asynccontextmanager

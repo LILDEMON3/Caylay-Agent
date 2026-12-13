@@ -3,17 +3,17 @@
 import json
 from collections.abc import Iterator
 from functools import cache
-from pathlib import Path
 from uuid import uuid5
 
 from orgmap.dal.interfaces.workspace import Workspace
 from orgmap.shared.models.scope import RunScope
 from orgmap.shared.models.verification import Assessment, RawClaim, SourceSegment
+from orgmap.shared.sql.constants import DUCKDB
 
 
 @cache
 def sql(name: str) -> str:
-    return Path(__file__).with_name(name + ".sql").read_text(encoding="utf-8")
+    return (DUCKDB / "verification" / (name + ".sql")).read_text(encoding="utf-8")
 
 
 class Grades:

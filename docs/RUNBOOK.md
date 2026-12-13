@@ -27,7 +27,7 @@ docker compose ps
 Expect a healthy PostgreSQL 16 service on loopback. The health check logs in
 over TCP with the registry role. The named volume persists across restarts.
 On first initialization the official image creates the registry database and
-runs local-registry.sql to create a limited login. The administrator remains
+runs orgmap/shared/sql/postgres/bootstrap/local-registry.sql to create a limited login. The administrator remains
 separate. Bootstrap runs only on an empty volume. Changing passwords in .env
 alone does not rotate database credentials on an existing volume.
 
@@ -72,7 +72,7 @@ the trusted, locally generated file. These commands require a POSIX shell.
   . ./.env.migrate
   set +a
   docker compose exec -T -e ORGMAP_MIGRATOR_USER -e ORGMAP_MIGRATOR_PASSWORD postgres \
-    sh -c 'psql -X -U postgres -d "$POSTGRES_DB"' < local-migrator.sql
+    sh -c 'psql -X -U postgres -d "$POSTGRES_DB"' < orgmap/shared/sql/postgres/bootstrap/local-migrator.sql
 )
 ```
 

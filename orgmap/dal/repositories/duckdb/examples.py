@@ -1,12 +1,11 @@
 """Tier: DAL · Look up live evidence without copying transcripts into the optimizer ledger."""
 
-from pathlib import Path
-
 from orgmap.dal.interfaces.workspace import Workspace
 from orgmap.shared.models.scope import RunScope
 from orgmap.shared.models.verification import SourceSegment
+from orgmap.shared.sql.constants import DUCKDB
 
-SQL = Path(__file__).parent
+SQL = DUCKDB / "examples"
 
 
 class DuckExamples:

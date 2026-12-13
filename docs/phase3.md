@@ -76,7 +76,7 @@ graph revision means that the aggregation job has not completed.
 ## Decisions and code walkthrough · 2026-12-12
 
 1. **Aggregate before reading.** The SQL files under
-   `orgmap/dal/repositories/duckdb/graph_sql` use grouping sets for each UTC
+   `orgmap/shared/sql/duckdb/graph` use grouping sets for each UTC
    month and the whole run. In `comms.sql`, `n / count(*) OVER (PARTITION BY
    window_id, dst)` discounts busy recipients. Doubling distinct contacts
    halves an otherwise equal tie. A partial account's contact count is a lower

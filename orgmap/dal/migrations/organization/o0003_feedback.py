@@ -1,9 +1,9 @@
 """Tier: DAL · Retain version transitions, review history and referenced snapshots."""
 
-from pathlib import Path
-
 from alembic import context, op
 from psycopg import sql
+
+from orgmap.shared.sql.constants import MIGRATIONS
 
 revision: str = "o0003_feedback"
 down_revision: str = "o0002_results"
@@ -15,7 +15,7 @@ def upgrade() -> None:
     role = attributes.get("runtime_role")
     if not role:
         raise ValueError("Organization migration requires a registered runtime role")
-    template = Path(__file__).with_suffix(".sql").read_text(encoding="utf-8")
+    template = (MIGRATIONS / "organization" / f"{revision}.sql").read_text(encoding="utf-8")
     # GRANT accepts identifiers, which cannot be supplied as ordinary value parameters.
     statement = sql.SQL(template).format(
         schema=sql.Identifier(attributes["schema"]), runtime_role=sql.Identifier(role)

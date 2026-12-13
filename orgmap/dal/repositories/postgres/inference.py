@@ -2,7 +2,6 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from pathlib import Path
 from random import uniform
 from time import monotonic, sleep
 
@@ -11,8 +10,9 @@ import psycopg
 from orgmap.dal.interfaces.llm import ModelFailure
 from orgmap.shared import inference_constants as limits
 from orgmap.shared.config import Settings
+from orgmap.shared.sql.constants import POSTGRES
 
-SLOT = psycopg.sql.SQL((Path(__file__).with_name("sql") / "inference_slot.sql").read_text())
+SLOT = psycopg.sql.SQL((POSTGRES / "inference" / "inference_slot.sql").read_text())
 
 
 class RegistryAdmission:

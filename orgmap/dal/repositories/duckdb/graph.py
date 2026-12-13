@@ -2,7 +2,6 @@
 
 import json
 from functools import cache
-from pathlib import Path
 
 from duckdb import DuckDBPyConnection
 
@@ -18,11 +17,12 @@ from orgmap.shared.models.graph import (
     Snapshot,
 )
 from orgmap.shared.models.scope import RunScope
+from orgmap.shared.sql.constants import DUCKDB
 
 
 @cache
 def _sql(name: str) -> str:
-    return (Path(__file__).with_name("graph_sql") / f"{name}.sql").read_text(encoding="utf8")
+    return (DUCKDB / "graph" / f"{name}.sql").read_text(encoding="utf8")
 
 
 def _one(db: DuckDBPyConnection, name: str, *args: object) -> tuple:

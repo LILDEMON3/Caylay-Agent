@@ -3,7 +3,6 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import cache
-from pathlib import Path
 from threading import Timer
 
 import duckdb
@@ -13,8 +12,9 @@ from orgmap.dal.interfaces.workspace import Workspace
 from orgmap.dal.repositories.duckdb.extraction.statements import sql as extraction_sql
 from orgmap.shared.models.research import Data
 from orgmap.shared.models.scope import RunScope
+from orgmap.shared.sql.constants import DUCKDB
 
-STATEMENTS = {file.stem: file for file in Path(__file__).with_name("research").glob("*.sql")}
+STATEMENTS = {file.stem: file for file in (DUCKDB / "research").glob("*.sql")}
 
 
 @cache

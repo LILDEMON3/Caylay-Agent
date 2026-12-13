@@ -4,9 +4,9 @@ import json
 from uuid import UUID
 
 from orgmap.dal.repositories.postgres.connections import PostgresConnections, statement
-from orgmap.dal.repositories.postgres.constants import SQL_DIR
 from orgmap.shared.models.results import Snapshot
 from orgmap.shared.models.scope import RunScope
+from orgmap.shared.sql.constants import POSTGRES
 
 
 class PostgresResults:
@@ -17,7 +17,7 @@ class PostgresResults:
         with self.db.organization(scope) as conn:
             params = {"run_id": scope.run_id, "snapshot_id": snapshot_id}
             row = (
-                conn.execute(statement(SQL_DIR / "get_snapshot.sql"), params)
+                conn.execute(statement(POSTGRES / "results" / "get_snapshot.sql"), params)
                 .mappings()
                 .one_or_none()
             )
@@ -34,5 +34,8 @@ class PostgresResults:
             "snapshot_id": snapshot.tree.snapshot_id,
         }
         with self.db.organization(scope) as conn:
-            conn.execute(statement(SQL_DIR / "lock_run.sql"), params).one()
-            return conn.scalar(statement(SQL_DIR / "publish_snapshot.sql"), params) is not None
+            conn.execute(statement(POSTGRES / "runs" / "lock_run.sql"), params).one()
+            return (
+                conn.scalar(statement(POSTGRES / "results" / "publish_snapshot.sql"), params)
+                is not None
+            )

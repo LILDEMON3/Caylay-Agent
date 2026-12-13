@@ -29,7 +29,7 @@ services:
       - "127.0.0.1:${ORGMAP_REGISTRY_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./local-registry.sql:/docker-entrypoint-initdb.d/00-registry.sql:ro
+      - ./orgmap/shared/sql/postgres/bootstrap/local-registry.sql:/docker-entrypoint-initdb.d/00-registry.sql:ro
     healthcheck:
       test:
         - CMD-SHELL

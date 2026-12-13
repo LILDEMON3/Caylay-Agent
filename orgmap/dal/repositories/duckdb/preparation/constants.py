@@ -1,10 +1,11 @@
 """Tier: DAL · Keep the SQL resource lookup local to preparation."""
 
 from functools import cache
-from pathlib import Path
 from typing import Final
 
-DIRECTORY: Final = Path(__file__).parent
+from orgmap.shared.sql.constants import DUCKDB
+
+DIRECTORY: Final = DUCKDB / "preparation"
 
 
 @cache

@@ -68,7 +68,8 @@ Choose one history. Run this only when starting a new migration.
 
 Alembic writes a file under `orgmap/dal/migrations/organization/`. Use `registry`
 for registry changes. Implement both generated functions before upgrading.
-They raise NotImplementedError until filled in. Keep SQL alongside the revision
+They raise NotImplementedError until filled in. Keep the matching revision SQL in
+`orgmap/shared/sql/postgres/migrations/{organization,registry}/`
 and commit both files together. Leave previously applied revisions unchanged.
 
 ## Rollback and errors

@@ -1,10 +1,11 @@
 """Tier: DAL · Read immutable DuckDB statements once per process."""
 
 from functools import cache
-from pathlib import Path
 from typing import Final
 
-DIRECTORY: Final = Path(__file__).parent
+from orgmap.shared.sql.constants import DUCKDB
+
+DIRECTORY: Final = DUCKDB / "ingestion"
 NAMED_STATEMENT: Final = "-- name: "
 
 

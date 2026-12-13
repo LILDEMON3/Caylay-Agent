@@ -6,15 +6,15 @@ from uuid import UUID
 from sqlalchemy import Connection
 
 from orgmap.dal.repositories.postgres.connections import PostgresConnections, statement
-from orgmap.dal.repositories.postgres.constants import SQL_DIR
 from orgmap.shared.models.feedback import LibraryItem, Rating, Version
 from orgmap.shared.models.scope import OrganizationScope, RunScope
+from orgmap.shared.sql.constants import POSTGRES
 
 
 def _insert(conn: Connection, v: Version) -> None:
     params = v.model_dump()
     params["metrics"] = json.dumps(v.metrics, allow_nan=False)
-    conn.execute(statement(SQL_DIR / "save_version.sql"), params)
+    conn.execute(statement(POSTGRES / "feedback" / "save_version.sql"), params)
 
 
 class PostgresVersions:
@@ -23,7 +23,7 @@ class PostgresVersions:
 
     def library(self) -> list[LibraryItem]:
         with self.db.registry() as conn:
-            rows = conn.execute(statement(SQL_DIR / "list_base.sql")).mappings()
+            rows = conn.execute(statement(POSTGRES / "feedback" / "list_base.sql")).mappings()
             return [LibraryItem.model_validate(row) for row in rows]
 
     def save(self, scope: OrganizationScope, version: Version) -> None:
@@ -34,7 +34,7 @@ class PostgresVersions:
         with self.db.organization(scope) as conn:
             params = {"run_id": scope.run_id, "key": key}
             row = (
-                conn.execute(statement(SQL_DIR / "pinned_version.sql"), params)
+                conn.execute(statement(POSTGRES / "feedback" / "pinned_version.sql"), params)
                 .mappings()
                 .one_or_none()
             )
@@ -48,14 +48,20 @@ class PostgresVersions:
         }
         with self.db.organization(scope) as conn:
             _insert(conn, version)
-            conn.execute(statement(SQL_DIR / "pin_version.sql"), params)
-            row = conn.execute(statement(SQL_DIR / "pinned_version.sql"), params).mappings().one()
+            conn.execute(statement(POSTGRES / "feedback" / "pin_version.sql"), params)
+            row = (
+                conn.execute(statement(POSTGRES / "feedback" / "pinned_version.sql"), params)
+                .mappings()
+                .one()
+            )
             return Version.model_validate(row)
 
     def tested(self, scope: OrganizationScope, version: Version) -> bool:
         with self.db.organization(scope) as conn:
             params = {"key": f"{version.kind}/{version.name}", "id": str(version.version_id)}
-            return bool(conn.scalar(statement(SQL_DIR / "tested_version.sql"), params))
+            return bool(
+                conn.scalar(statement(POSTGRES / "feedback" / "tested_version.sql"), params)
+            )
 
     def activate(
         self,
@@ -76,18 +82,21 @@ class PostgresVersions:
             "actor": actor,
         }
         with self.db.organization(scope) as conn:
-            conn.execute(statement(SQL_DIR / "lock_version.sql"), params)
-            if conn.scalar(statement(SQL_DIR / "current_version.sql"), params) != expected:
+            conn.execute(statement(POSTGRES / "feedback" / "lock_version.sql"), params)
+            if (
+                conn.scalar(statement(POSTGRES / "feedback" / "current_version.sql"), params)
+                != expected
+            ):
                 return False
             _insert(conn, version)
-            conn.execute(statement(SQL_DIR / "retire_version.sql"), params)
-            conn.execute(statement(SQL_DIR / "activate_version.sql"), params)
-            conn.execute(statement(SQL_DIR / "version_event.sql"), params)
+            conn.execute(statement(POSTGRES / "feedback" / "retire_version.sql"), params)
+            conn.execute(statement(POSTGRES / "feedback" / "activate_version.sql"), params)
+            conn.execute(statement(POSTGRES / "feedback" / "version_event.sql"), params)
         return True
 
     def history(self, scope: OrganizationScope) -> list[Version]:
         with self.db.organization(scope) as conn:
-            rows = conn.execute(statement(SQL_DIR / "list_versions.sql")).mappings()
+            rows = conn.execute(statement(POSTGRES / "feedback" / "list_versions.sql")).mappings()
             return [Version.model_validate(row) for row in rows]
 
 
@@ -100,16 +109,20 @@ class PostgresReviews:
             params = review.model_dump(mode="json")
             params["run_id"] = scope.run_id
             params["facts"] = json.dumps(params["facts"], allow_nan=False)
-            row = conn.execute(statement(SQL_DIR / "save_rating.sql"), params).mappings().one()
+            row = (
+                conn.execute(statement(POSTGRES / "feedback" / "save_rating.sql"), params)
+                .mappings()
+                .one()
+            )
             return Rating.model_validate(row)
 
     def ratings(self, scope: RunScope) -> list[Rating]:
         with self.db.organization(scope) as conn:
             rows = conn.execute(
-                statement(SQL_DIR / "list_ratings.sql"), {"run_id": scope.run_id}
+                statement(POSTGRES / "feedback" / "list_ratings.sql"), {"run_id": scope.run_id}
             ).mappings()
             return [Rating.model_validate(row) for row in rows]
 
     def paired(self, scope: OrganizationScope) -> list[list[str]]:
         with self.db.organization(scope) as conn:
-            return list(conn.scalars(statement(SQL_DIR / "paired_ratings.sql")))
+            return list(conn.scalars(statement(POSTGRES / "feedback" / "paired_ratings.sql")))

@@ -1,9 +1,10 @@
 """Tier: DAL · Reuse immutable query text while binding fresh values in each transaction."""
 
 from functools import cache
-from pathlib import Path
+
+from orgmap.shared.sql.constants import DUCKDB
 
 
 @cache
 def sql(name: str) -> str:
-    return Path(__file__).with_name(name + ".sql").read_text(encoding="utf-8")
+    return (DUCKDB / "entities" / (name + ".sql")).read_text(encoding="utf-8")

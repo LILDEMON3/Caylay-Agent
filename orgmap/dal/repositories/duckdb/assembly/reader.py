@@ -1,14 +1,14 @@
 """Tier: DAL · Read only quoted verdicts, batch origins and unanswered questions."""
 
 import json
-from pathlib import Path
 from uuid import uuid5
 
 from orgmap.dal.interfaces.workspace import Workspace
 from orgmap.shared.models.results import AssemblyInput, Decision, Flag
 from orgmap.shared.models.scope import RunScope
+from orgmap.shared.sql.constants import DUCKDB
 
-SQL = Path(__file__).parent
+SQL = DUCKDB / "assembly"
 
 
 class DuckResearchReader:

@@ -73,11 +73,8 @@ class Assignments:
                         depth=depth,
                         assignment=job.model_dump_json(),
                     )
-            return [
-                r
-                for r in tx.rows("investigations", item=self.item)
-                if not batch or r["investigation_id"] in batch
-            ]
+            rows = {r["investigation_id"]: r for r in tx.rows("investigations", item=self.item)}
+            return [rows[key] for key in batch]
 
     def update(
         self, key: str, state: str, report: Report | None = None, conversation: str | None = None

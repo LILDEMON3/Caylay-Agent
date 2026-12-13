@@ -6,7 +6,13 @@ from hashlib import sha256
 
 from orgmap.dal.interfaces.research import Versions
 from orgmap.shared.errors import ConfigurationError
-from orgmap.shared.inference_constants import INVESTIGATE
+from orgmap.shared.inference_constants import (
+    DEFAULT_SUMMARY,
+    INVESTIGATE,
+    SUMMARY_CHARS,
+    SUMMARY_ROWS,
+)
+from orgmap.shared.models.research import Investigations, Report
 from orgmap.shared.models.scope import RunScope
 from orgmap.shared.research_config import AgentPolicy
 
@@ -85,6 +91,11 @@ def configure(
         SPECS,
         context,
         SUMMARY_PROMPT,
+        SUMMARY_ROWS,
+        SUMMARY_CHARS,
+        DEFAULT_SUMMARY,
+        Report.model_json_schema(),
+        Investigations.model_json_schema(),
         INVESTIGATION_INSTRUCTIONS,
         sorted(CUSTOM_TOOLS),
         {k: sorted(v) for k, v in READ_TOOLS.items()},

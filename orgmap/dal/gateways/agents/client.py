@@ -11,7 +11,7 @@ from langchain_openai import ChatOpenAI
 from pydantic import HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from orgmap.dal.gateways.llm.context import TokenCounter
+from orgmap.dal.gateways.llm.context import token_counter
 from orgmap.dal.gateways.llm.transport import InferenceTransport
 from orgmap.dal.interfaces.llm import Admission
 from orgmap.shared.errors import ConfigurationError
@@ -40,7 +40,7 @@ class AgentClient:
         return self.settings.context.model_dump()
 
     async def report_fits(self, report: str) -> bool:
-        counter = TokenCounter(
+        counter = token_counter(
             self.settings.require("researcher"), self.settings.context, self.settings.timeout_s
         )
         return await asyncio.to_thread(counter.text, report) <= self.settings.context.report
@@ -65,6 +65,7 @@ class AgentClient:
                 transport=transport, timeout=self.settings.timeout_s
             ),
             disable_streaming=True,
+            use_responses_api=False,
             timeout=self.settings.timeout_s,
             max_retries=0,
         )

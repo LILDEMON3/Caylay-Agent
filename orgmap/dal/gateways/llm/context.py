@@ -18,16 +18,32 @@ class Size:
     window: int
 
 
-class TokenCounter:
-    def __init__(self, endpoint: ModelEndpoint, policy: ContextPolicy, timeout: float) -> None:
-        self.endpoint, self.policy, self.timeout = endpoint, policy, timeout
-        self.server = policy.tokenizer == "server" or (
-            policy.tokenizer == "auto" and endpoint.gemma
-        )
+class ByteCounter:
+    def __init__(self, policy: ContextPolicy) -> None:
+        self.policy = policy
 
     def count(self, payload: Data) -> Size:
-        if not self.server:
-            return Size(len(json.dumps(payload, ensure_ascii=False).encode()), self.policy.window)
+        return Size(len(json.dumps(payload, ensure_ascii=False).encode()), self.policy.window)
+
+    def text(self, value: str) -> int:
+        return len(value.encode())
+
+    def chat(self, body: Data) -> Size:
+        payload: Data = {
+            k: body[k] for k in ("messages", "tools", "chat_template_kwargs") if k in body
+        }
+        return self.count(payload)
+
+
+class ServerCounter(ByteCounter):
+    def __init__(self, endpoint: ModelEndpoint, policy: ContextPolicy, timeout: float) -> None:
+        super().__init__(policy)
+        self.endpoint, self.timeout = endpoint, timeout
+
+    def text(self, value: str) -> int:
+        return self.count({"prompt": value}).tokens
+
+    def count(self, payload: Data) -> Size:
         url = httpx.URL(self.endpoint.base_url).copy_with(path=self.policy.tokenizer_path)
         try:
             response = httpx.post(
@@ -47,18 +63,15 @@ class TokenCounter:
         except (ValueError, TypeError, KeyError, httpx.HTTPError):
             raise ModelFailure("Cannot measure the request with the configured tokenizer") from None
 
-    def text(self, value: str) -> int:
-        return self.count({"prompt": value}).tokens if self.server else len(value.encode())
 
-    def chat(self, body: Data) -> Size:
-        payload: Data = {
-            k: body[k] for k in ("messages", "tools", "chat_template_kwargs") if k in body
-        }
-        return self.count(payload)
+def token_counter(endpoint: ModelEndpoint, policy: ContextPolicy, timeout: float) -> ByteCounter:
+    if policy.tokenizer == "server" or (policy.tokenizer == "auto" and endpoint.gemma):
+        return ServerCounter(endpoint, policy, timeout)
+    return ByteCounter(policy)
 
 
 class ContextGuard:
-    def __init__(self, policy: ContextPolicy, counter: TokenCounter) -> None:
+    def __init__(self, policy: ContextPolicy, counter: ByteCounter) -> None:
         self.policy, self.counter = policy, counter
 
     def prepare(self, body: Data) -> None:
@@ -69,6 +82,14 @@ class ContextGuard:
         )
         key = "max_completion_tokens" if "max_completion_tokens" in body else "max_tokens"
         body[key] = min(body.get(key) or self.policy.output, self.policy.output)
+        # Avoid handing a multi-megabyte tool response to the tokenizer itself.
+        for message in body["messages"]:
+            if message["role"] == "tool" and isinstance(message["content"], str):
+                raw = message["content"].encode()
+                if len(raw) > self.policy.window:
+                    message["content"] = (
+                        raw[: self.policy.target].decode(errors="ignore") + "\n" + limits.SHORTENED
+                    )
         measured = self.counter.chat(body)
         available = measured.window - body[key] - overhead
         if available <= 0:
@@ -84,7 +105,7 @@ class ContextGuard:
                     break
         if measured.tokens >= available * self.policy.compact_at:
             measured = compact(messages, target, measured, lambda: self.counter.chat(body))
-        if measured.tokens > available:
+        if measured.tokens > min(available, measured.window - body[key] - overhead):
             raise ContextOverflow("Prompt exceeds the input budget after reserving output")
 
 

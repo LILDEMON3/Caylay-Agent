@@ -54,6 +54,11 @@ class DuckResearch:
             timer = Timer(timeout, conn.interrupt)
             timer.start()
             try:
+                if (
+                    name == "v_investigations"
+                    and not conn.execute(query("has_investigations")).fetchone()
+                ):
+                    return []
                 return Session(conn).rows(name, **params)
             finally:
                 timer.cancel()

@@ -6,7 +6,7 @@ from threading import Event
 
 import httpx
 
-from orgmap.dal.gateways.llm.context import ContextGuard, TokenCounter
+from orgmap.dal.gateways.llm.context import ContextGuard, token_counter
 from orgmap.dal.interfaces.llm import Admission, ModelFailure
 from orgmap.shared import inference_constants as limits
 from orgmap.shared.llm_config import ModelEndpoint, ModelSettings
@@ -18,7 +18,7 @@ class InferenceTransport(httpx.BaseTransport, httpx.AsyncBaseTransport):
     ) -> None:
         self.settings, self.admission = settings, admission
         self.guard = ContextGuard(
-            settings.context, TokenCounter(endpoint, settings.context, settings.timeout_s)
+            settings.context, token_counter(endpoint, settings.context, settings.timeout_s)
         )
 
     def handle_request(self, request: httpx.Request) -> httpx.Response:

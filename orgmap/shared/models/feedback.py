@@ -38,6 +38,7 @@ class LibraryItem(Draft):
 
 
 class Approval(BaseModel):
+    expected_name: str | None = None
     expected_active: UUID | None
 
 

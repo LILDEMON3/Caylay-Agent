@@ -147,6 +147,8 @@ class VersionService:
         )
         if version is None:
             raise ReviewError("Unknown version")
+        if approval.expected_name is not None and version.name != approval.expected_name:
+            raise ReviewError("The selected version belongs to a different name")
         if rollback:
             if version.status != "retired":
                 raise ReviewError("Rollback requires a previously active version")

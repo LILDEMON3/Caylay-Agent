@@ -132,7 +132,7 @@ class ApiDefaults:
     KEY_HEADER: Final = "X-API-Key"
     KEYS_FILE: Final = "config/api_keys.toml"
     DIGEST_PATTERN: Final = "^[a-f0-9]{64}$"
-    TITLE: Final = "Orgmap"
+    TITLE: Final = "Cornucopia"
 
 
 class TraceDefaults:

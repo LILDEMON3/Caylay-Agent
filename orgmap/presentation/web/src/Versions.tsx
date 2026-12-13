@@ -216,7 +216,7 @@ export function Versions({ org, config }: { org: Organization; config: Config })
                   encodeURIComponent(selected.version_id),
                   selected.action,
                 ].join('/'),
-                { expected_active: current?.version_id ?? null },
+                { expected_active: current?.version_id ?? null, expected_name:selected.name },
               )
             }
           >

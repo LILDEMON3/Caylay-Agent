@@ -52,7 +52,11 @@ def history(
 
 
 @router.get("/jobs/{job_id}")
-def job(job_id: UUID, scope: KeyScopeDep, pipeline: PipelineDep) -> JobStatus:
+def job(
+    job_id: UUID, scope: KeyScopeDep, pipeline: PipelineDep, env: Environment | None = None
+) -> JobStatus:
+    if env is not None and scope.env != env:
+        raise HTTPException(403, "Scope denied")
     record = pipeline.job(scope, job_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Job not found")

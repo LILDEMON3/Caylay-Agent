@@ -9,7 +9,7 @@ Use `constants.py` for package-relative paths.
   checkpoints, edges, results, feedback and optimization.
 - `postgres/migrations/` contains checks and immutable revision SQL. The matching
   Alembic Python revisions still live under `orgmap/dal/migrations/`.
-- `postgres/bootstrap/` contains local-only psql setup scripts.
+- `postgres/bootstrap/` contains local Compose setup and the one-time external database scripts described in the [deployment guide](../../../docs/DEPLOYMENT.md).
 
 The agent's SQL tool maps reviewed input strings to fixed DuckDB statements. It
 never executes model-supplied SQL.

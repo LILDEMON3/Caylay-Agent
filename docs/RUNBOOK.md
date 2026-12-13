@@ -1,5 +1,7 @@
 # Local PostgreSQL
 
+[Complete deployment guide](DEPLOYMENT.md) covers fresh external databases, both schemas, agent storage and moving hosts.
+
 Run commands from the project root. Compose starts PostgreSQL alone. The API and
 worker come later. Run registry upgrades separately. This workspace already has a local .env file.
 
@@ -42,7 +44,7 @@ pending registry revisions from the project root, run
 .venv/bin/python -m orgmap.app.cli.migrate registry upgrade
 ```
 
-Expect `r0001_organizations (head)` for Step 0.6.2. A second run reports the
+Expect `r0002_base (head)` at this release. A second run reports the
 same revision. No organization database is created. To check the application
 login's permissions on the local instance, run
 
@@ -180,6 +182,6 @@ with open_databases(load_settings()) as db:
 PY
 ```
 
-Expect registry head `r0001_organizations` and organization head `o0001_run_storage`
+Expect registry head `r0002_base` and organization head `o0004_optimization`
 for test and prod. Only the registry is inspected live here. For live
 organization commands see the [CLI guide](MIGRATIONS.md#organization-databases).

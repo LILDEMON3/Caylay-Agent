@@ -1,7 +1,8 @@
 # Step 0.6 · PostgreSQL schema
 
-Registry revision `r0001_organizations` is applied locally. Organization databases and runtime
-logins remain manually provisioned. No HTTP routes change in this step.
+This reference describes the original foundation tables. Use the
+[deployment guide](DEPLOYMENT.md) for current heads, complete table creation,
+agent storage, moving data and psql inspection. Alembic owns the DDL.
 
 ## 1. Registry database
 

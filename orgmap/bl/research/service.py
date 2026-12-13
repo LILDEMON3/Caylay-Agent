@@ -12,6 +12,7 @@ from pydantic import BaseModel, create_model
 from orgmap.shared.agent_config.tools.graph import GRAPH_TOOLS
 from orgmap.shared.agent_config.tools.research import PREVIEW, RESEARCH
 from orgmap.shared.agent_config.tools.views import READ_PREFIX, SQL_CAP, VIEWS
+from orgmap.shared.constants import EVIDENCE_PAGE_SIZE
 from orgmap.shared.logging import log_context
 from orgmap.shared.models import research as m
 from orgmap.shared.models.graph import GraphQuery
@@ -251,6 +252,17 @@ class ResearchService:
 
     def messages(self, scope: RunScope, kind: str | None, offset: int) -> m.Result:
         rows = self.store.view(scope, "v_board", self.policy.sql_timeout, kind=kind, offset=offset)
+        return m.Result(rows=rows)
+
+    def evidence(self, scope: RunScope, dataset: m.EvidenceSet, term: str, offset: int) -> m.Result:
+        rows = self.store.view(
+            scope,
+            f"v_review_{dataset}",
+            self.policy.sql_timeout,
+            term=term.strip(),
+            page_offset=offset,
+            page_size=EVIDENCE_PAGE_SIZE,
+        )
         return m.Result(rows=rows)
 
     def investigations(self, scope: RunScope, item: str | None, offset: int) -> m.Result:

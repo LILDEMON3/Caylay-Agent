@@ -7,6 +7,27 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from orgmap.shared.agent_config.prompts.context import DEFAULT_SUMMARY
 from orgmap.shared.inference_constants import MAX_JOB_TOOLS, MAX_REFERENCES
 
+type EvidenceSet = Literal[
+    "claims",
+    "raw_claims",
+    "findings",
+    "verdicts",
+    "work",
+    "entities",
+    "people",
+    "mentions",
+    "candidates",
+    "investigations",
+    "segments",
+    "conversations",
+    "acts",
+    "tools",
+    "calls",
+    "edges",
+    "communities",
+    "metrics",
+]
+
 type Text = Annotated[str, Field(min_length=1, max_length=2000, pattern=r"\S")]
 type Identifier = Annotated[str, Field(min_length=1, max_length=256, pattern=r"\S")]
 type Confidence = Literal["low", "medium", "high"]

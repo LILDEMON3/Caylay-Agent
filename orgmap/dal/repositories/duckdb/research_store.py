@@ -10,6 +10,7 @@ import duckdb
 from orgmap.dal.interfaces.research import ResearchSession
 from orgmap.dal.interfaces.workspace import Workspace
 from orgmap.dal.repositories.duckdb.extraction.statements import sql as extraction_sql
+from orgmap.shared.errors import EvidenceUnavailable
 from orgmap.shared.models.research import Data
 from orgmap.shared.models.scope import RunScope
 from orgmap.shared.sql.constants import DUCKDB
@@ -50,6 +51,18 @@ class DuckResearch:
     def view(self, scope: RunScope, name: str, timeout: float, **params: object) -> list[Data]:
         if not name.startswith("v_"):
             raise ValueError("Expected a registered view")
+        try:
+            return self._read(scope, name, timeout, **params)
+        except duckdb.CatalogException as exc:
+            if "does not exist" not in str(exc):
+                raise
+            raise EvidenceUnavailable from exc
+        except duckdb.IOException as exc:
+            if "does not exist" not in str(exc) and "No such file" not in str(exc):
+                raise
+            raise EvidenceUnavailable from exc
+
+    def _read(self, scope: RunScope, name: str, timeout: float, **params: object) -> list[Data]:
         with self.workspace.connect(scope, read_only=True) as conn:
             timer = Timer(timeout, conn.interrupt)
             timer.start()

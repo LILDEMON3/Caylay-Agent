@@ -35,3 +35,7 @@ class UnknownStageError(Exception):
 
 class PauseRequested(Exception):
     """Leave a run resumable while a person reviews an interrupted action."""
+
+
+class EvidenceUnavailable(Exception):
+    """Working data has not been produced yet or has expired."""

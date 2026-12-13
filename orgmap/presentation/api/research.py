@@ -6,7 +6,8 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import ValidationError
 
 from orgmap.bl.research.service import ResearchError, ResearchService
-from orgmap.shared.models.research import Data, Result
+from orgmap.shared.constants import EVIDENCE_SEARCH_LIMIT
+from orgmap.shared.models.research import Data, EvidenceSet, Result
 
 from .scope import ClientDep, RunDep
 
@@ -39,6 +40,16 @@ def router(service: ResearchService) -> APIRouter:
             ) from exc
 
     routes.add_api_route("/tools/{tool_name}", invoke, methods=["POST"])
+
+    @routes.get("/evidence/{dataset}")
+    def evidence(
+        scope: RunDep,
+        dataset: EvidenceSet,
+        q: Annotated[str, Query(max_length=EVIDENCE_SEARCH_LIMIT)] = "",
+        offset: Annotated[int, Query(ge=0)] = 0,
+    ) -> Result:
+        """Read one page without initializing the workspace or starting agent work."""
+        return service.evidence(scope, dataset, q, offset)
 
     @routes.get("/board")
     def messages(

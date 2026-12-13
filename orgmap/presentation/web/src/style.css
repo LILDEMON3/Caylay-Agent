@@ -759,3 +759,28 @@ button[aria-pressed='true'] {
   grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
   gap: 12px;
 }
+blockquote {
+  background: var(--paper);
+  margin: 0;
+  border-left: 3px solid var(--blue);
+  padding: 16px;
+}
+.cited {
+  background: var(--wash);
+  padding: 10px;
+}
+form label.rubric {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 9px;
+}
+.rubric input {
+  margin-top: 5px;
+  accent-color: var(--blue);
+}
+.rubric b {
+  text-transform: capitalize;
+}
+.drawer h3 {
+  color: var(--muted);
+}

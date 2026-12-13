@@ -1,3 +1,5 @@
+import { Review } from './Review'
+import { Ratings } from './Ratings'
 import { Monitor, Board } from './Monitor'
 import { Traces } from './Traces'
 import { useState } from 'react'
@@ -82,6 +84,8 @@ function Console({ config }: { config: Config }) {
       if (page === 'monitor') return <Monitor scope={scope} />
       if (page === 'board') return <Board scope={scope} />
       if (page === 'traces') return <Traces scope={scope} />
+      if (page === 'ratings') return <Ratings scope={scope} />
+      if (review) return <Review page={page} scope={scope} />
     }
     return null
   }

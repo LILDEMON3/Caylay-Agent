@@ -140,3 +140,4 @@ class TraceDefaults:
     OPIK: Final = "opik"
     PROJECT: Final = "orgmap"
     ANALYTICS_ENV: Final = "OPIK_ANALYTICS_ENABLE"
+    PAGE_SIZE: Final = 100

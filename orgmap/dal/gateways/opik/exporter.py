@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Protocol
 
 import structlog
 
+from orgmap.dal.gateways.opik.reader import OpikReader
 from orgmap.shared.constants import LOG_CONTEXT_KEY, TraceDefaults
 from orgmap.shared.errors import ConfigurationError
 from orgmap.shared.registry import Registry
@@ -46,6 +47,7 @@ class OpikExporter:
         from opik import Opik
 
         self._client = Opik(project_name=settings.project, host=str(url), batching=False)
+        self.reader = OpikReader(self._client.rest_client, settings.project)
         self._current: ContextVar[tuple[Trace | Span, str] | None] = ContextVar(
             "opik_operation", default=None
         )

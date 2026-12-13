@@ -14,7 +14,8 @@ class SplinkSpellings:
         # A private memory database keeps Splink's auxiliary relations out of the workspace.
         with duckdb.connect(config={"enable_external_access": "false"}) as db:
             db.execute(sql("spellings"))
-            db.executemany(sql("insert_surface"), [(key, key[:1]) for key in sorted(keys)])
+            if keys:
+                db.executemany(sql("insert_surface"), [(key, key[:1]) for key in sorted(keys)])
             dataset = DuckDBAPI(connection=db).register("surfaces")
             settings = SettingsCreator(
                 link_type="dedupe_only",
@@ -22,5 +23,4 @@ class SplinkSpellings:
             )
             links = Linker(dataset, settings, log_level=None).inference.deterministic_link()
             relation = links.as_duckdbpyrelation().project("unique_id_l, unique_id_r")
-            for left, right in relation.fetchall():
-                yield left, right
+            yield from relation.fetchall()

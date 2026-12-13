@@ -6,6 +6,8 @@
 
 [Configure Gemma, delegate investigations and review summaries](docs/phase8-1.md)
 
+[Download the evidence report and chart](docs/phase9.md) · [Agent configuration](orgmap/shared/agent_config/README.md) · [SQL directory](orgmap/shared/sql/README.md)
+
 Phase 0 includes the package layout, [settings](docs/CONFIG.md), logging,
 storage interfaces and a local PostgreSQL registry. See the
 [runbook](docs/RUNBOOK.md) to start the database and inspect a pooled connection.

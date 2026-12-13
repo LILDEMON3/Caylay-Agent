@@ -80,13 +80,19 @@ All paths below are relative to `/api/v1`. Choose a single `env` value. The UI p
 | --- | --- |
 | `/organizations` | Active organization IDs and names |
 | `/{organization_id}/runs` | Newest first. Optional `prefix`, `status`, `cursor` and `limit` from 1 to 100. Pass `next_cursor` back as `cursor` |
+| `/{organization_id}/runs/{run_id}/report` | Standalone HTML evidence table with embedded SVG |
+| `/{organization_id}/runs/{run_id}/graph.svg` | Standalone organization chart image |
 | `/{organization_id}/runs/{run_id}/vocabulary` | Pinned correction options or null |
 | `/{organization_id}/runs/{run_id}/board` | Read-only findings and pending approvals. Optional `offset` and `kind` |
 | `/{organization_id}/runs/{run_id}/expansion-rounds` | Temporary decisions and stop reasons |
 | `/{organization_id}/runs/{run_id}/traces` | Opik trace page. Pages start at 1 |
 | `/traces/{trace_id}?organization_id={organization_id}&run_id={run_id}` | Scoped root and page of child spans |
 
-Person and flag reads accept an optional `snapshot_id`. Version changes
+Person, flag, report and chart reads accept an optional `snapshot_id`.
+Omit it for the latest published result. A missing revision returns 404.
+[Download both artifacts for one revision](phase9.md#manual-review-with-real-data).
+Protect downloads with the same gateway rules as transcripts.
+Version changes
 accept `expected_name` alongside `expected_active`. The [review guide](phase12.md)
 walks through the workflow.
 

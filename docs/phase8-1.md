@@ -109,7 +109,9 @@ The checker now sees the person, question, proposed answer and evidence. It rece
 neither the researcher's rationale nor the initial confidence. Using the same model
 for all three roles still permits correlated errors. Manager advocates evaluate
 candidates concurrently and the judge receives their results in stable order.
-Assembly can send flagged decisions through the existing research review pass.
+After the last research round, the orchestrator [selects the reporting lines](phase9.md).
+Assembly can send flagged decisions through one more research review pass.
+This also repeats chart review against any changed evidence.
 
 ## Configure the inference server
 

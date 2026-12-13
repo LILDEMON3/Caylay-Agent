@@ -1,52 +1,110 @@
-# Phase 9 · Assembly and corrections
+# Organization report and corrections
 
-## Decisions · 2026-12-12
+## What decides a reporting line
 
-1. The results port reads temporary research tables, then stores append-only
-   PostgreSQL revisions (migration `o0002_results`). A revision includes the
-   original inputs, cards, flags and edge parameters. This costs extra space,
-   but corrections survive volume expiration. The run row lock and
-   `IS NOT DISTINCT FROM` in publish_snapshot.sql prevent a stale writer from
-   silently losing an edit, including simultaneous first publication.
-2. In reconcile.py the sort key puts humans last, newest last within source.
-   The winning fact keeps verified spans. A checker downgrade moves confidence
-   down one step. Pending seeds are separate from evidence-backed removals.
-3. In tree.py Edmonds maximizes total confidence across manager → report
-   candidates, with a synthetic root option for each person. Cycle contraction
-   replaces a cycle with one vertex, then breaks an internal edge when restoring
-   the incoming edge. Dropping root edges therefore leaves an acyclic forest.
-   `parentId` is placement. `fields.manager` remains the verdict. A difference
-   is flagged. Conflicts get one additional research pass with deterministic
-   queue IDs. Synchronous corrections never call research.
-4. Other-unit links indicate matching functions, not confirmed identity.
-   Service links reflect available manager and reports facts only. A direct
-   above-band edge is flagged for head review because no dedicated head
-   verdict is available. A shadow with a member or above verdict is eligible
-   like any other person. An unclassified shadow stays in the external list.
-   Expansion rounds reflect first query. A person never queried has a null round.
+After the last expansion and structure round, the research orchestrator reviews
+every research subject, including unplaced people. Its pinned
+[chart prompt](../orgmap/shared/agent_config/prompts/research.py) asks for
+one placement per person with a short explanation. A manager requires both the
+manager ID and a specific accepted verdict ID. The orchestrator can decline any
+candidate by returning both IDs as null. No confirmed manager can mean either
+insufficient evidence or a person at the top of the observed organization.
 
-## Settings
+1. The [reader](../orgmap/dal/repositories/duckdb/assembly/reader.py) joins
+   accepted citations to original transcript segments and conversations.
+   [citations.sql](../orgmap/shared/sql/duckdb/assembly/citations.sql) converts
+   zero-based, end-exclusive character offsets to DuckDB's one-based substring
+   positions. Missing, blank or changed quotes stop publication.
+2. [ChartEvidence](../orgmap/bl/assembly/plan.py) resolves approved account
+   merges and offers every accepted direct manager or inverse direct report
+   verdict for the right person. Alternatives and statistical scores alone
+   cannot establish a placement. Graph tools, including the Edmonds preview,
+   remain available for exploratory research.
+3. The [final review](../orgmap/bl/research/agents/chart.py) runs in batches
+   of eight under the existing model, time, tool and token limits. It includes
+   relevant prior ancestor chains, candidate IDs and up to 450 characters per
+   quote. Shortened excerpts are marked. The final pass can read sources,
+   dossiers, transcripts and findings within its grants. It has no verdict
+   editing tools. It can choose among competing links or leave them open.
+   Earlier batches bind later ones, so batch order can affect ambiguous cycles.
+4. A checkpoint thread depends on the run, configuration, evidence and batch
+   contents. An interrupted model call can resume from the saved thread.
+   Invalid output gets feedback within the attempt limit. Only a complete plan
+   is saved to DuckDB. The worker fails if it cannot obtain a valid plan.
+5. [Assembly](../orgmap/bl/assembly/tree.py) verifies the evidence digest,
+   complete coverage, unique people, accepted pairs and an acyclic graph. It
+   copies the selected source and explanation to each manager fact. An
+   unselected direct report stays out of the published facts. Contradictions,
+   unplaced members, cross-unit links, unusual depth and span can trigger one
+   further research pass. A missing or stale plan requires fresh research.
+   No fallback ranking chooses a replacement manager.
 
-The process environment prefix is `ORGMAP_ASSEMBLY_`. The defaults are
-`LOW=1`, `MEDIUM=2`, `HIGH=3`, `ROOT_WEIGHT=0`, `MAX_REPORTS=30`, `MAX_DEPTH=10`.
-Reassembly from a correction uses the saved policy.
+## What survives workspace cleanup
 
-## Manual checkpoint
+Each revision lives in the existing PostgreSQL `tree_snapshots` JSON columns.
+The snapshot includes input account mappings for reported people, the display
+name of the organization, pinned vocabulary labels, the plan, verified spans,
+cards, flags and policy. A download renders a single revision on demand. It
+needs neither the model nor the DuckDB volume. Treat downloaded files as
+sensitive transcripts. The workspace TTL cannot remove copies saved by reviewers.
 
-After migration, use a completed research run, its original run ID and a URL-encoded person ID. RUN is the URL ending
-in /api/v1/$ORG_ID/runs/$RUN_ID. The examples use test.
+The HTML document has two sections. The first is a six-column table with original
+IDs, name, function and organization, position in the organization, manager,
+and quotes with inferences. Merged accounts share one row. A shadow without a
+supplied account uses a labeled person ID. Each fact carries its own rationale,
+confidence and verbatim evidence. Conversation and message IDs accompany every
+new quote. The UTC timestamp is the start of the cited segment, calculated
+from the conversation start and offset in seconds. An absent offset gives a
+labeled conversation start only. A segment timestamp is not a word timestamp.
+
+The second section is an embedded SVG. Managers appear above their reports.
+Disconnected people remain visible. The separate SVG download uses the same
+layout and parent IDs. Both exports work offline. Print the HTML in landscape
+or zoom the SVG for a large hierarchy.
+
+## Configuration and compatibility
+
+Set `ORGMAP_ASSEMBLY_MAX_REPORTS` (default 30) and
+`ORGMAP_ASSEMBLY_MAX_DEPTH` (default 10) for review flags. The old confidence
+weights and root weight no longer select edges. Deploy API, UI and workers
+together. Finish old in-flight runs on their pinned worker version. The new
+prompt and chart contract change the research fingerprint. Start a new run
+for orchestrator review of old data. Never clear a run's research hash.
+
+Older snapshots remain readable and downloadable with a historical notice in
+the HTML. They may contain algorithmic placements and lack original IDs or
+source times. Editing a pre-chart result returns 409. No reporting edges or
+timestamps are reconstructed for it.
+
+## Manual review with real data
+
+Use a new run that completed research and assembly, with a URL-encoded
+organization ID. The following commands use the test environment.
 
 ```sh
-curl -f -X POST "$RUN/stages/assemble" -H 'Content-Type: application/json' -d '{}'
-curl -f "$RUN/tree"
-curl -f "$RUN/persons/$PERSON"
-curl -f "$RUN/flags"
-curl -f "$RUN/corrections" -H 'Content-Type: application/json' --data-binary @correction.json
+API=http://127.0.0.1:3010/api/v1
+RUN="$API/$ORG_ID/runs/$RUN_ID"
+REV=$(curl -fsS "$RUN/tree?env=test" | python -c 'import json,sys;print(json.load(sys.stdin)["snapshot_id"])')
+curl -fS "$RUN/report?env=test&snapshot_id=$REV" -o organization.html
+curl -fS "$RUN/graph.svg?env=test&snapshot_id=$REV" -o organization.svg
+curl -fsS "$RUN/persons/$PERSON?env=test&snapshot_id=$REV"
+curl -fsS "$RUN/flags?env=test&snapshot_id=$REV"
 ```
 
-Wait for the job to finish before reading. Join nodes and above for charting.
-Inspect seeds, links, flags, saved quotes and their href values. Context links
-require unexpired source data. For correction.json supply snapshot_id from
-the tree, person_id, question, value, reasoning and evidence_ids from the
-cards. Expect an immediate revised tree. Repeating the same body should give
-409. Verify elapsed time on real data. No timing or data claims are implied.
+Open the HTML offline. Compare a manager cell with the same edge in both
+images. Compare the cited message, timestamp, speaker and text with the
+source while the workspace exists. Check an unresolved person and confirm
+the chart leaves them without a manager. Check the same revision again after
+normal workspace expiry. Full transcript context can expire.
+
+For a correction, supply `snapshot_id`, `person_id`, `question`, `value`,
+`reasoning` and existing `evidence_ids` from the cards in a local file.
+
+```sh
+curl -fsS "$RUN/corrections?env=test" -H 'Content-Type: application/json' --data-binary @correction.json
+```
+
+An accepted correction publishes a new revision without model calls. Human
+choices take precedence. Cyclic manager edits return 422. A run lock and
+expected revision check reject stale edits with 409. Download the original
+revision again to confirm the correction left it unchanged.

@@ -79,6 +79,10 @@ existing PostgreSQL and worker deployment stays independent.
    If paused, inspect the request on **Message board** before resuming
    research. Confirmation can resume paid work.
 4. Inspect **Organization tree**. The color shows membership confidence.
+   **Download report · HTML** saves the six-column table and chart together.
+   **Chart · SVG** saves the image on its own. Both use the displayed revision.
+   The test and prod consoles keep the same environment binding for downloads.
+   [Check a quoted conclusion](phase9.md#manual-review-with-real-data).
    Dashed cards identify shadows. Partial means at least one linked
    account was partially observed. A legacy revision may lack coverage.
    Above-unit and unplaced groups are explicit. Use **List** or search for

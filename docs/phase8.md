@@ -3,6 +3,11 @@
 [Phase 8.1](phase8-1.md) extends these roles with dynamic read-only helpers,
 conversation summaries, provider-specific settings and shared inference limits.
 
+The final research step is [orchestrator chart review](phase9.md).
+It runs after expansion and the last structure questions, before publication.
+See the [agent configuration directory](../orgmap/shared/agent_config/README.md)
+for role grants, prompts, tool definitions, skills and catalog defaults.
+
 ## Runtime decisions recorded 2026-12-13
 
 The installed Deep Agents 0.3.3 package exposes `create_deep_agent`, `SubAgent`, middleware, backend factories, skills, checkpointing, a store and human interrupts. Its public factory does not accept `HarnessProfile`. The integration uses the installed interfaces directly. It also uses LangChain 1.6.0, langchain-openai 1.8.9, LangGraph 1.3.3, langgraph-checkpoint-postgres 3.3.0 and langchain-mcp-adapters 0.3.2. Review the locked versions before upgrading.

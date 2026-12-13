@@ -237,3 +237,17 @@ query planning, competing PostgreSQL sessions, byte-based prompt limits and the
 running API health and OpenAPI routes. No organization, transcripts or model
 endpoints were configured. Live Gemma tool use, exact token counts, throughput
 and cross-leg worker recovery remain deployment checks.
+
+## 2026-12-13 · Orchestrator review and evidence report
+
+Moved 264 existing SQL files without changing their contents. Added four
+DuckDB queries and a PostgreSQL registry lookup. Grouped the agent configuration.
+The final research pass chooses quoted reporting lines. Cornucopia offers a
+revision-specific HTML document and SVG. [Manual review](phase9.md#manual-review-with-real-data)
+includes checking quotes and corrections before and after workspace expiry.
+
+Local checks covered Python lint, types and layer contracts, the TypeScript
+build, all 11 assembly statements on an empty DuckDB schema, PostgreSQL registry
+connectivity and query planning, API OpenAPI media types, console forwarding
+and environment rejection. No organizations were registered. A live model run
+and visual inspection of populated downloads still require real source data.

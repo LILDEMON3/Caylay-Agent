@@ -262,3 +262,18 @@ template drift. Use dedicated registry session locks so the two legs share
 capacity without holding an organization transaction during network inference.
 Keep direct quote checks and withhold the original confidence and rationale
 during critique to reduce anchoring when all roles use the same model.
+
+## 2026-12-13 · Orchestrator chart and portable evidence
+
+- Centralize SQL under shared by dialect and feature. File moves preserve SQL
+  contents and revision IDs. Python adapters still bind parameters. Centralize
+  tool declarations and agent guidance in `shared/agent_config` while execution
+  remains in the service layer to preserve dependency direction.
+- Let the orchestrator select reporting lines after research. Confidence weights
+  could turn an alternative without its own quote into a published edge. Require
+  an accepted verdict per edge and validate coverage and cycles independently.
+  Bounded batches trade a global view for smaller model requests.
+- Keep source spans, timestamps, catalog labels and choices with the run revision.
+  A self-contained HTML file includes a scalable image and prints without a
+  document service. Rendering on demand avoids storing duplicate artifacts and
+  keeps delivery independent of workspace retention.

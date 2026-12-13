@@ -9,5 +9,5 @@ VIEWS = {
     "v_shared_endpoints": "person_id, contact, endpoint_id, n_accounts using endpoint and is_shared flag",
     "v_observation": "person_id, observation coverage, first_queried_batch ID, seed origin",
 }
-SQL_READS = {f"select * from {view}": view for view in VIEWS}
+READ_PREFIX = ["select", "*", "from"]
 SQL_CAP = 500

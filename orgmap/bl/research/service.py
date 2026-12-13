@@ -11,7 +11,7 @@ from pydantic import BaseModel, create_model
 
 from orgmap.shared.agent_config.tools.graph import GRAPH_TOOLS
 from orgmap.shared.agent_config.tools.research import PREVIEW, RESEARCH
-from orgmap.shared.agent_config.tools.views import SQL_CAP, SQL_READS
+from orgmap.shared.agent_config.tools.views import READ_PREFIX, SQL_CAP, VIEWS
 from orgmap.shared.logging import log_context
 from orgmap.shared.models import research as m
 from orgmap.shared.models.graph import GraphQuery
@@ -159,11 +159,10 @@ class ResearchService:
             )
 
     def sql_read(self, ctx: Invocation, request: m.SQL) -> m.Result:
-        normalized = " ".join(request.sql.strip().removesuffix(";").casefold().split())
-        view = SQL_READS.get(normalized)
-        if view is None:
+        tokens = request.sql.strip().removesuffix(";").casefold().split()
+        if tokens[:-1] != READ_PREFIX or tokens[-1] not in VIEWS:
             raise ResearchError("Only SELECT * FROM one documented run view is allowed")
-        rows = self.store.view(ctx.scope, view, ctx.policy.sql_timeout)
+        rows = self.store.view(ctx.scope, tokens[-1], ctx.policy.sql_timeout)
         return m.Result(rows=rows[:SQL_CAP], details={"truncated": len(rows) > SQL_CAP})
 
     def search(self, ctx: Invocation, request: m.Search) -> m.Result:

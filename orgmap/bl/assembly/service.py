@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import structlog
 
@@ -33,8 +33,8 @@ class Results:
         self.store = store
         self.versions = versions
 
-    def current(self, scope: RunScope) -> Snapshot:
-        snapshot = self.store.load(scope)
+    def current(self, scope: RunScope, snapshot_id: UUID | None = None) -> Snapshot:
+        snapshot = self.store.load(scope, snapshot_id)
         if snapshot is None:
             raise ResultMissing
         return snapshot

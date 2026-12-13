@@ -1,5 +1,7 @@
 """Tier: Presentation · Expose the same published revision to human and chart clients."""
 
+from uuid import UUID
+
 from fastapi import APIRouter, HTTPException
 
 from orgmap.bl.assembly.service import InvalidCorrection, ResultMissing, Results, StaleSnapshot
@@ -11,9 +13,9 @@ from orgmap.shared.models.results import Card, Correction, Flag, Snapshot, Tree
 def router(service: Results) -> APIRouter:
     api = APIRouter(prefix="/{organization_id}/runs/{run_id}", tags=["Results"])
 
-    def current(scope: RunDep) -> Snapshot:
+    def current(scope: RunDep, snapshot_id: UUID | None = None) -> Snapshot:
         try:
-            return service.current(scope)
+            return service.current(scope, snapshot_id)
         except ResultMissing as exc:
             raise HTTPException(404, "No published result") from exc
 
@@ -26,12 +28,12 @@ def router(service: Results) -> APIRouter:
         return service.vocabulary(scope)
 
     @api.get("/flags")
-    def flags(scope: RunDep) -> list[Flag]:
-        return current(scope).flags
+    def flags(scope: RunDep, snapshot_id: UUID | None = None) -> list[Flag]:
+        return current(scope, snapshot_id).flags
 
     @api.get("/persons/{person_id:path}")
-    def person(scope: RunDep, person_id: str) -> Card:
-        card = current(scope).cards.get(person_id)
+    def person(scope: RunDep, person_id: str, snapshot_id: UUID | None = None) -> Card:
+        card = current(scope, snapshot_id).cards.get(person_id)
         if card is None:
             raise HTTPException(404, "Unknown person")
         return card

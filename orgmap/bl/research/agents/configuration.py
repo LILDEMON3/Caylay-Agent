@@ -35,6 +35,7 @@ class Configuration:
     skills: dict[str, str]
     prompts: dict[str, str]
     digest: str
+    labels: dict[str, dict[str, str]]
 
 
 def configure(
@@ -63,7 +64,15 @@ def configure(
     for name, (desc, body) in SKILLS.items():
         text = f"---\nname: {name}\ndescription: {desc}\n---\n{body}"
         skills[name] = pin("skill", name, text)
-    options = catalog(versions, scope).model_dump_json()
+    vocabulary = catalog(versions, scope)
+    options = vocabulary.model_dump_json()
+    labels = {
+        "works_on" if field == "topic" else field: {
+            o.id: o.label for o in getattr(vocabulary, field)
+        }
+        for field in type(vocabulary).model_fields
+        if field != "dialogue_act"
+    }
     skills["org-overlay"] += "\n" + options
     prompts = {
         name: pin("prompt", name, desc + " " + PROTOCOL) + PRIVACY + "\nCatalog: " + options
@@ -98,4 +107,4 @@ def configure(
         {k: sorted(v) for k, v in READ_TOOLS.items()},
     ]
     digest = sha256(json.dumps(material, sort_keys=True).encode()).hexdigest()
-    return Configuration(policy, skills, prompts, digest)
+    return Configuration(policy, skills, prompts, digest, labels)

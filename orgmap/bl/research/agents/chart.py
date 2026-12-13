@@ -30,7 +30,9 @@ async def finalize(team: Team, reader: ResearchReader, seeds: list[str]) -> None
         async with asyncio.timeout(team.config.policy.agent_seconds):
             choices = await review_batch(team, evidence, list(people), placements)
         placements.extend(choices)
-    chart = ChartPlan(evidence_hash=evidence.digest, placements=placements)
+    chart = ChartPlan(
+        evidence_hash=evidence.digest, placements=placements, labels=team.config.labels
+    )
     await asyncio.to_thread(reader.save_chart, scope, chart)
 
 

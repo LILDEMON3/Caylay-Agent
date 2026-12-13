@@ -77,6 +77,7 @@ class ChartBatch(BaseModel):
 
 class ChartPlan(ChartBatch):
     evidence_hash: str
+    labels: dict[str, dict[str, str]] = {}
 
 
 class AssemblyInput(BaseModel):

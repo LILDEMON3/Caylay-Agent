@@ -2,7 +2,8 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
+from fastapi.responses import StreamingResponse
 
 from orgmap.bl.assembly.service import (
     InvalidCorrection,
@@ -12,6 +13,10 @@ from orgmap.bl.assembly.service import (
     StaleSnapshot,
 )
 from orgmap.presentation.api.scope import RunDep
+from orgmap.presentation.reports.chart import graph
+from orgmap.presentation.reports.constants import HEADERS, HTML, SVG
+from orgmap.presentation.reports.document import report
+from orgmap.presentation.reports.people import people
 from orgmap.shared.models.extraction import Catalog
 from orgmap.shared.models.results import Card, Correction, Flag, Snapshot, Tree
 
@@ -28,6 +33,32 @@ def router(service: Results) -> APIRouter:
     @api.get("/tree")
     def tree(scope: RunDep) -> Tree:
         return current(scope).tree
+
+    @api.get("/report", response_class=StreamingResponse, responses={200: {"content": {HTML: {}}}})
+    def download_report(scope: RunDep, snapshot_id: UUID | None = None) -> StreamingResponse:
+        snapshot = current(scope, snapshot_id)
+        filename = f"cornucopia-{snapshot.tree.snapshot_id}.html"
+        return StreamingResponse(
+            report(scope, snapshot),
+            media_type=HTML,
+            headers={
+                **HEADERS,
+                "Content-Disposition": f'attachment; filename="{filename}"',
+            },
+        )
+
+    @api.get("/graph.svg", response_class=Response, responses={200: {"content": {SVG: {}}}})
+    def download_graph(scope: RunDep, snapshot_id: UUID | None = None) -> Response:
+        snapshot = current(scope, snapshot_id)
+        filename = f"cornucopia-{snapshot.tree.snapshot_id}.svg"
+        return Response(
+            graph(people(snapshot)),
+            media_type=SVG,
+            headers={
+                **HEADERS,
+                "Content-Disposition": f'attachment; filename="{filename}"',
+            },
+        )
 
     @api.get("/vocabulary")
     def vocabulary(scope: RunDep) -> Catalog | None:

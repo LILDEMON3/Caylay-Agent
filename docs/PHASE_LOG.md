@@ -167,3 +167,9 @@ See [phase 4 review and manual checks](phase4.md).
 Locked lint passed. No real evidence or checker endpoint was available for a regrade.
 
 See [phase 5 review and manual checks](phase5.md).
+
+## 2026-12-13 · Phase 6 · Entity resolution
+
+Lint and schema binding passed. Real candidate recall remains unevaluated.
+
+See [phase 6 review and manual checks](phase6.md).

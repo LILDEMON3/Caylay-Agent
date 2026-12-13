@@ -177,3 +177,9 @@ See [phase 4 review and manual checks](phase4.md).
 Store the source slice and its offsets. Align within the conversation before applying fuzzy thresholds and a conservative independent regrade.
 
 See [phase 5 review and manual checks](phase5.md).
+
+## 2026-12-13 · Phase 6 · Entity resolution
+
+Preserve mention clusters as hypotheses and keep matching signals separate from verdicts. Load optional spelling cleanup only when configured.
+
+See [phase 6 review and manual checks](phase6.md).

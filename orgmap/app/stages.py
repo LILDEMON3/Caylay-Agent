@@ -4,7 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from orgmap.app import extract, graph, ingestion, preparation, resolve, verify
+from orgmap.app import extract, graph, ingestion, preparation, research, resolve, verify
 from orgmap.app.runtime import pipeline_service
 from orgmap.app.storage import build_edges, build_workspace
 from orgmap.app.tracing import get_tracer
@@ -44,4 +44,5 @@ def routers(db: PostgresConnections, settings: Settings) -> list[APIRouter]:
         preparation.build_router(workspace),
         extract.build_router(workspace, db),
         verify.build_router(workspace, db),
+        research.build_router(workspace, db),
     ]

@@ -173,3 +173,9 @@ See [phase 5 review and manual checks](phase5.md).
 Lint and schema binding passed. Real candidate recall remains unevaluated.
 
 See [phase 6 review and manual checks](phase6.md).
+
+## 2026-12-13 · Phase 7 · Research tools
+
+OpenAPI generated 21 paths and lint passed. A full review against real evidence is still pending.
+
+See [phase 7 review and manual checks](phase7.md).

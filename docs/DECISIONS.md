@@ -183,3 +183,9 @@ See [phase 5 review and manual checks](phase5.md).
 Preserve mention clusters as hypotheses and keep matching signals separate from verdicts. Load optional spelling cleanup only when configured.
 
 See [phase 6 review and manual checks](phase6.md).
+
+## 2026-12-13 · Phase 7 · Research tools
+
+Serve the same scoped evidence operations to HTTP clients and agents. Restrict query execution to reviewed statements with bounded results.
+
+See [phase 7 review and manual checks](phase7.md).

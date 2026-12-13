@@ -5,7 +5,6 @@ from collections.abc import Callable
 from fastapi import APIRouter
 
 from orgmap.app.extract import build_llm
-from orgmap.app.feedback import build_versions
 from orgmap.app.graph import build_service as graph
 from orgmap.app.preparation import build_service as preparation
 from orgmap.app.storage import build_edges
@@ -15,6 +14,7 @@ from orgmap.bl.research.evaluation import Evaluation
 from orgmap.bl.research.inspection import Inspection
 from orgmap.bl.research.service import ResearchService
 from orgmap.dal.interfaces.workspace import Workspace
+from orgmap.dal.repositories.duckdb.extraction.store import LocalVersions
 from orgmap.dal.repositories.duckdb.research_store import DuckResearch
 from orgmap.dal.repositories.postgres.connections import PostgresConnections
 from orgmap.presentation.api.research import router
@@ -31,7 +31,7 @@ def build_service(workspace: Workspace, db: PostgresConnections) -> ResearchServ
         graph(workspace, build_edges(workspace, db, settings), get_tracer(settings)),
         preparation(workspace),
     )
-    review = Review(store, build_versions(db), build_llm(workspace))
+    review = Review(store, LocalVersions(workspace), build_llm(workspace))
     return ResearchService(review, inspection, get_tracer(settings), ResearchPolicy())
 
 

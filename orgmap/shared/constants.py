@@ -30,7 +30,17 @@ TRANSCRIPT_FIELD: Final = "transcript"
 DEBUG_METHOD: Final = "debug"
 # New metadata needs explicit review before it can appear in container logs.
 EVENT_FIELDS: Final = frozenset(
-    {"event", "duration_ms", "outcome", "attempt", "error_type", "reason_code"}
+    {
+        "event",
+        "duration_ms",
+        "outcome",
+        "attempt",
+        "error_type",
+        "reason_code",
+        "graph_hash",
+        "params_hash",
+        "tool",
+    }
 )
 
 POSTGRES: Final = "postgres"
@@ -84,3 +94,51 @@ class OrganizationAction(StrEnum):
     ENABLE = auto()
     DISABLE = auto()
     CHECK = auto()
+
+
+class QueueDefaults:
+    """Bound polling, lease and retry policy for background jobs."""
+
+    PIPELINE: Final = "pipeline"
+    SOURCES_KEY: Final = "_initial_sources"
+    STAGES_KEY: Final = "_pipeline_stages"
+    MANUAL_STAGES: Final = frozenset({"optimize"})
+    RENEWALS_PER_LEASE: Final = 3
+    DEFAULT_POLL_S: Final = 2.0
+    DEFAULT_LEASE_S: Final = 90
+    DEFAULT_ATTEMPTS: Final = 4
+    DEFAULT_RETRY_BASE_S: Final = 5
+    DEFAULT_RETRY_CAP_S: Final = 300
+    MAX_ATTEMPTS: Final = 32
+    MAX_INTERVAL_S: Final = 86400
+    MAX_WORK_KEY: Final = 128
+
+
+class WorkspaceDefaults:
+    """Budget each open run independently of the PostgreSQL pool size."""
+
+    ROOT: Final = "./run-data"
+    THREADS: Final = 2
+    MEMORY_MB: Final = 512
+    LOCK_WAIT_S: Final = 30
+    EDGE_BATCH_SIZE: Final = 2048
+    TTL_SECONDS: Final = 604800
+    RECOVERY_SECONDS: Final = 2592000
+
+
+class ApiDefaults:
+    RUN_PAGE: Final = 30
+    MAX_RUN_PAGE: Final = 100
+    PREFIX: Final = "/api/v1"
+    ACTOR_HEADER: Final = "X-Forwarded-User"
+    ANONYMOUS: Final = "anonymous"
+    MAX_ACTOR_LENGTH: Final = 256
+    TITLE: Final = "Cornucopia"
+
+
+class TraceDefaults:
+    DISABLED: Final = "disabled"
+    OPIK: Final = "opik"
+    PROJECT: Final = "orgmap"
+    ANALYTICS_ENV: Final = "OPIK_ANALYTICS_ENABLE"
+    PAGE_SIZE: Final = 100

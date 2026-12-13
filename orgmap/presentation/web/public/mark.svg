@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 80">
+<title>Cornucopia</title>
+<rect width="72" height="80" rx="7" fill="#fcfcff"/>
+<defs>
+ <pattern id="weave" patternUnits="userSpaceOnUse" width="3" height="3" patternTransform="rotate(36)"><path d="M1 0v3" stroke="#1212eb" stroke-width=".9"/></pattern>
+ <g id="grape" stroke-width="1.3" fill="white"><circle r="3.6"/><path d="M-2 0a2 2 0 0 0 2 2" fill="none" stroke-width=".9"/></g>
+</defs>
+<g stroke="#1212eb" fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M33 18C14 25 16 55 10 54C5 54 11 46 8 46C1 51 5 65 18 65C35 65 46 54 56 43Z" fill="url(#weave)" stroke-width="1.8"/>
+ <path d="M31 21C19 33 25 60 10 58M33 23C23 36 28 61 12 61M37 27C32 39 33 59 15 63M42 30Q37 55 21 64M49 38Q38 60 25 64M8 50Q6 58 16 56"/>
+ <path d="M23 27Q25 48 48 51M21 31Q23 51 45 54M19 38Q20 55 39 58M18 43Q19 58 34 61M16 48Q17 59 26 64M14 52Q14 61 19 64" stroke="white" stroke-width="3.6"/>
+ <path d="M23 27Q25 48 48 51M21 31Q23 51 45 54M19 38Q20 55 39 58M18 43Q19 58 34 61M16 48Q17 59 26 64M14 52Q14 61 19 64" stroke-width="1.5"/>
+ <g transform="translate(44 31) rotate(-44)">
+ <ellipse rx="12" ry="20" fill="white" stroke-width="2"/>
+ <ellipse rx="9" ry="17.5" fill="#1212eb"/>
+ <ellipse rx="7" ry="16" fill="url(#weave)" stroke="white"/>
+ </g>
+ <path d="M39 23Q27 10 31 5Q42 9 39 23M39 20Q38 6 49 6Q50 15 39 20M45 22Q53 8 64 13Q58 23 45 22" fill="white" stroke-width="1.5"/>
+ <path d="M34 10l4 10 8-11m11 6-11 6"/>
+ <path d="M49 19Q53 16 52 12" stroke-width="2"/>
+ <path d="M48 18C56 12 61 24 54 30C48 36 38 30 39 23Q40 15 48 18Z" fill="white" stroke-width="1.6"/>
+ <path d="M45 20Q40 21 43 26M46 30Q54 32 55 24M48 28Q52 29 54 25"/>
+ <path d="M53 32Q61 20 67 21Q67 30 53 32Z" fill="url(#weave)"/>
+ <use href="#grape" x="49" y="34"/><use href="#grape" x="56" y="32"/><use href="#grape" x="62" y="31"/>
+ <use href="#grape" x="53" y="39"/><use href="#grape" x="60" y="38"/><use href="#grape" x="58" y="44"/><use href="#grape" x="64" y="43"/><use href="#grape" x="62" y="50"/>
+ <path d="M10 21h8m-4-4v8m36 34h10m-5-5v10m-17 3h5m-2.5-2.5v5" stroke-width="1.4"/>
+</g></svg>

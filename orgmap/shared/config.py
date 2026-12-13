@@ -1,11 +1,15 @@
 """Tier: Cross-cutting · Load process settings explicitly so imports need no environment."""
 
+from pathlib import Path
+
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict, SettingsError
 
 from orgmap.shared import constants
 from orgmap.shared.errors import ConfigurationError
-from orgmap.shared.types import LogLevel
+from orgmap.shared.jobs import QueueSettings
+from orgmap.shared.tracing import TraceSettings
+from orgmap.shared.types import Environment, LogLevel
 
 
 class StoreSettings(BaseModel):
@@ -43,6 +47,15 @@ class Settings(BaseSettings):
     )
 
     stores: StoreSettings = Field(default_factory=StoreSettings)
+    worker: QueueSettings = Field(default_factory=QueueSettings)
+    workspace_root: Path = Path(constants.WorkspaceDefaults.ROOT)
+    workspace_threads: int = Field(default=constants.WorkspaceDefaults.THREADS, gt=0)
+    workspace_memory_mb: int = Field(default=constants.WorkspaceDefaults.MEMORY_MB, gt=0)
+    workspace_lock_wait_s: int = Field(default=constants.WorkspaceDefaults.LOCK_WAIT_S, gt=0)
+    workspace_ttl_s: int = Field(default=constants.WorkspaceDefaults.TTL_SECONDS, gt=0)
+    recovery_ttl_s: int = Field(default=constants.WorkspaceDefaults.RECOVERY_SECONDS, gt=0)
+    api_env: Environment | None = None
+    tracing: TraceSettings = Field(default_factory=TraceSettings)
     pool_size: int = Field(default=constants.DEFAULT_POOL_SIZE, gt=0)
     pool_max_overflow: int = Field(default=constants.DEFAULT_POOL_MAX_OVERFLOW, ge=0)
     pool_pre_ping: bool = constants.DEFAULT_POOL_PRE_PING

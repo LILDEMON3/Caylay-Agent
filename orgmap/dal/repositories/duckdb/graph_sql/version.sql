@@ -1,0 +1,1 @@
+INSERT INTO graph_act_weights VALUES (?, ?) ON CONFLICT DO NOTHING

@@ -1,9 +1,13 @@
-# Orgmap
+# Cornucopia
+
+[Start the React review console](docs/phase12.md) or [view the console screenshot](docs/images/cornucopia.png). The Python package and CLI continue to use `orgmap`.
+
+[Submit a run in one POST](docs/API.md#start-a-run-by-name) · [External PostgreSQL and cleanup](docs/CONFIG.md#external-postgresql-and-openshift-cleanup)
 
 Phase 0 includes the package layout, [settings](docs/CONFIG.md), logging,
 storage interfaces and a local PostgreSQL registry. See the
 [runbook](docs/RUNBOOK.md) to start the database and inspect a pooled connection.
-The API and worker come later.
+See the [API and worker guide](docs/API.md) for execution and health checks.
 
 See the [migration CLI](docs/MIGRATIONS.md) to inspect, create, apply or roll back revisions.
 

@@ -47,14 +47,14 @@ class DuckResearch:
         with self.workspace.connect(scope) as conn:
             yield Session(conn)
 
-    def view(self, scope: RunScope, name: str, timeout: float) -> list[Data]:
+    def view(self, scope: RunScope, name: str, timeout: float, **params: object) -> list[Data]:
         if not name.startswith("v_"):
             raise ValueError("Expected a registered view")
         with self.workspace.connect(scope, read_only=True) as conn:
             timer = Timer(timeout, conn.interrupt)
             timer.start()
             try:
-                return Session(conn).rows(name)
+                return Session(conn).rows(name, **params)
             finally:
                 timer.cancel()
                 timer.join()

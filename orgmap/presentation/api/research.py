@@ -1,6 +1,8 @@
 """Tier: Presentation · Stage 7 keeps manual inspections on the agent service path."""
 
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import ValidationError
 
 from orgmap.bl.research.service import ResearchError, ResearchService
@@ -37,6 +39,12 @@ def router(service: ResearchService) -> APIRouter:
             ) from exc
 
     routes.add_api_route("/tools/{tool_name}", invoke, methods=["POST"])
+
+    @routes.get("/board")
+    def messages(
+        scope: RunDep, offset: Annotated[int, Query(ge=0)] = 0, kind: str | None = None
+    ) -> Result:
+        return service.messages(scope, kind, offset)
 
     @routes.get("/expansion-rounds")
     def rounds(scope: RunDep) -> Result:

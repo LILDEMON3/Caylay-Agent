@@ -261,7 +261,7 @@ export function Board({ scope }: { scope: Scope }) {
     [kind, filter] = useState('')
   const { org, path } = scope
   const state = useData<{ rows: Finding[] }>(
-    path + '/findings?offset=' + offset + (kind ? '&kind=' + kind : ''),
+    path + '/board?offset=' + offset + (kind ? '&kind=' + kind : ''),
     org,
   )
   const run = useData<Run>(path, org)
@@ -292,7 +292,7 @@ export function Board({ scope }: { scope: Scope }) {
           <>
             {!rows.length && <p>No messages on this page.</p>}
             {rows.map((item) => {
-              const thread = item.kind === 'approval' && ticket(item.body)
+              const thread = item.pending && ticket(item.body)
               return (
                 <article className="line stack" key={item.finding_id}>
                   <div className="between">

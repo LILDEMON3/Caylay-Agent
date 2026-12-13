@@ -63,6 +63,7 @@ export type Usage = {
   output_tokens: number
 }
 export type Finding = {
+  pending: boolean
   finding_id: string
   author: string
   person_id: string | null

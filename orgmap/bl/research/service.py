@@ -291,6 +291,10 @@ class ResearchService:
                 )
             )
 
+    def messages(self, scope: RunScope, kind: str | None, offset: int) -> m.Result:
+        rows = self.store.view(scope, "v_board", self.policy.sql_timeout, kind=kind, offset=offset)
+        return m.Result(rows=rows)
+
     def expansion_rounds(self, scope: RunScope) -> m.Result:
         rows = self.store.view(scope, "v_expansion", self.policy.sql_timeout)
         for row in rows:

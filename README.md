@@ -1,4 +1,6 @@
-# Orgmap
+# Cornucopia
+
+[Start the React review console](docs/phase12.md) or [view the console screenshot](docs/images/cornucopia.png). The Python package and CLI continue to use `orgmap`.
 
 Phase 0 includes the package layout, [settings](docs/CONFIG.md), logging,
 storage interfaces and a local PostgreSQL registry. See the

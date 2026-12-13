@@ -203,3 +203,12 @@ See [phase 10 review and manual checks](phase10.md).
 All 220 Python sources passed type checking and the API published 38 OpenAPI paths. Applied o0004_optimization to both isolated schemas. No model calls, trials, or promotions were run.
 
 See [phase 11 review and manual checks](phase11.md).
+
+## 2026-12-13 · Phase 12 · Cornucopia Console
+
+A standalone React console supports scoped organization switching, run history,
+monitoring, evidence review, ratings, corrections, traces and version control.
+Start the API and follow the [local demo and deployment guide](phase12.md).
+Type checking, architecture checks, clean UI builds, empty-schema SQL and
+local connectivity passed. Live organization review, Opik and GSLB checks
+require configured infrastructure and real runs.

@@ -144,3 +144,9 @@ then removes the run's intermediate directory and PostgreSQL edge rows.
 The lock file remains. PostgreSQL run metadata, checkpoints and final results
 are retained. A retry can finish metadata cleanup after an interrupted deletion.
 A new full analysis after expiry requires a new run ID.
+
+## Cornucopia Console
+
+The standalone Node process reads `UI_ENV`, `BACKEND_URL`, `UI_HOST` and
+`UI_PORT` at startup. See the [test and production settings](phase12.md#serve-test-and-production-independently).
+These settings are independent of the Python process.

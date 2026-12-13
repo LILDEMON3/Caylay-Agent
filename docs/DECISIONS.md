@@ -213,3 +213,21 @@ See [phase 10 review and manual checks](phase10.md).
 Only an explicit optimization job can start a spending trial. Bind evaluation to reviewed labels and the same provider clients with persistent budget reservations. DSPy 3.5.0 uses GEPA.
 
 See [phase 11 review and manual checks](phase11.md).
+
+## 2026-12-13 · Phase 12 · Cornucopia Console
+
+- Pin one API and environment per Node process. A runtime proxy allows
+  the same bundle on both deployments and keeps backend routing out of
+  browser controls. Production requires an explicit HTTPS destination.
+- Resolve one organization per entered key. The selector lists only
+  connections in the current tab. This avoids exposing the registry or
+  keeping credentials in browser storage.
+- Use creation time and UUID for run pagination. Publish observation
+  badges alongside the existing JSON snapshot so review survives TTL
+  cleanup. Read person details and flags at the displayed revision.
+- Keep the Opik SDK behind the TraceReader interface. Check returned
+  scope metadata even when the upstream query contains filters.
+- Retain the existing Python namespace and environment prefixes for
+  deployment compatibility. Cornucopia is the product and API display name.
+
+See [Phase 12](phase12.md).

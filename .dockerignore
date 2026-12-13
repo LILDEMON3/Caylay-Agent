@@ -1,0 +1,12 @@
+**
+!pyproject.toml
+!uv.lock
+!orgmap/
+!orgmap/**
+!config/
+!config/*.toml
+!config/**/*.toml
+**/__pycache__
+**/*.pyc
+**/.env*
+**/*.duckdb*

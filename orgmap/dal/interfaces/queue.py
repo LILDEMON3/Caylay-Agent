@@ -7,7 +7,15 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from orgmap.shared.models.jobs import JobLease, JobRequest, JobStatus, NewRun, RunStatus
+from orgmap.shared.models.jobs import (
+    JobLease,
+    JobRequest,
+    JobStatus,
+    NewRun,
+    OrganizationLabel,
+    RunStatus,
+    RunSummary,
+)
 from orgmap.shared.models.scope import OrganizationScope, RunScope
 from orgmap.shared.types import Environment
 
@@ -38,6 +46,17 @@ class QueueStore[Job: BaseModel, Lease: BaseModel](Protocol):
 
 class RunStore(Protocol):
     """Run creation and its initial job must commit or roll back together."""
+
+    def label(self, scope: OrganizationScope) -> OrganizationLabel: ...
+
+    def history(
+        self,
+        scope: OrganizationScope,
+        cursor: UUID | None,
+        status: str | None,
+        prefix: str,
+        limit: int,
+    ) -> list[RunSummary]: ...
 
     def create(self, scope: RunScope, run: NewRun, job: JobRequest | None) -> UUID | None: ...
 

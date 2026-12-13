@@ -7,9 +7,16 @@ from sqlalchemy import Connection
 
 from orgmap.dal.repositories.postgres import constants as sql
 from orgmap.dal.repositories.postgres.connections import PostgresConnections, statement
-from orgmap.shared.constants import WorkspaceDefaults
+from orgmap.shared.constants import OrganizationStatus, WorkspaceDefaults
 from orgmap.shared.errors import JobConflictError, RunNotFoundError
-from orgmap.shared.models.jobs import JobRequest, JobStatus, NewRun, RunStatus
+from orgmap.shared.models.jobs import (
+    JobRequest,
+    JobStatus,
+    NewRun,
+    OrganizationLabel,
+    RunStatus,
+    RunSummary,
+)
 from orgmap.shared.models.scope import OrganizationScope, RunScope
 
 
@@ -64,6 +71,28 @@ class PostgresRuns:
     def check_route(self, scope: OrganizationScope) -> None:
         with self._db.organization(scope):
             pass
+
+    def label(self, scope: OrganizationScope) -> OrganizationLabel:
+        params = {
+            "organization_id": scope.organization_id,
+            "status": OrganizationStatus.ACTIVE.value,
+        }
+        with self._db.registry() as conn:
+            row = conn.execute(statement(sql.ACTIVE_ROUTE), params).mappings().one()
+            return OrganizationLabel.model_validate(row)
+
+    def history(
+        self,
+        scope: OrganizationScope,
+        cursor: UUID | None,
+        status: str | None,
+        prefix: str,
+        limit: int,
+    ) -> list[RunSummary]:
+        params = dict(cursor=cursor, status=status, prefix=prefix, row_limit=limit)
+        with self._db.organization(scope) as conn:
+            rows = conn.execute(statement(sql.RUN_HISTORY), params).mappings()
+            return [RunSummary.model_validate(row) for row in rows]
 
     def health(self) -> bool:
         with self._db.registry() as conn:

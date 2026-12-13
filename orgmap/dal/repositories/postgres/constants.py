@@ -49,3 +49,4 @@ CLEANUP_BATCH: Final = 100
 JOB_COMPLETED_STAGES: Final = SQL_DIR / "job_completed_stages.sql"
 HAS_AGENTS: Final = SQL_DIR / "has_agents.sql"
 CLEANUP_AGENTS: Final = SQL_DIR / "cleanup_agents.sql"
+RUN_HISTORY: Final = SQL_DIR / "run_history.sql"

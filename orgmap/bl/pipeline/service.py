@@ -13,6 +13,8 @@ from orgmap.shared.models.jobs import (
     JobRequest,
     JobStatus,
     NewRun,
+    OrganizationLabel,
+    RunPage,
     RunStatus,
 )
 from orgmap.shared.models.scope import OrganizationScope, RunScope
@@ -35,6 +37,23 @@ class PipelineService:
 
     def require_active(self, scope: OrganizationScope) -> None:
         self._runs.check_route(scope)
+
+    def label(self, scope: OrganizationScope) -> OrganizationLabel:
+        self.require_active(scope)
+        return self._runs.label(scope)
+
+    def history(
+        self,
+        scope: OrganizationScope,
+        cursor: UUID | None,
+        status: str | None,
+        prefix: str,
+        limit: int,
+    ) -> RunPage:
+        rows = self._runs.history(scope, cursor, status, prefix, limit + 1)
+        return RunPage(
+            items=rows[:limit], next_cursor=rows[limit - 1].run_id if len(rows) > limit else None
+        )
 
     def health(self) -> bool:
         return self._runs.health()

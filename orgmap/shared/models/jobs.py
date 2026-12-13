@@ -82,3 +82,21 @@ class JobLease(BaseModel):
     attempts: int
     max_attempts: int
     payload: dict[str, Any] = Field(repr=False)
+
+
+class OrganizationLabel(BaseModel):
+    organization_id: str
+    name: str
+
+
+class RunSummary(BaseModel):
+    run_id: UUID
+    created_at: datetime
+    finished_at: datetime | None
+    status: str
+    seed_count: int
+
+
+class RunPage(BaseModel):
+    items: list[RunSummary]
+    next_cursor: UUID | None

@@ -126,6 +126,8 @@ class WorkspaceDefaults:
 
 
 class ApiDefaults:
+    RUN_PAGE: Final = 30
+    MAX_RUN_PAGE: Final = 100
     PREFIX: Final = "/api/v1"
     KEY_HEADER: Final = "X-API-Key"
     KEYS_FILE: Final = "config/api_keys.toml"

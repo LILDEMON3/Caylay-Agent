@@ -65,3 +65,13 @@ export const reports = [
 ] as const
 export const reportLimit = 50
 export const boardLimit = 50
+export const chartSize = { width: 208, height: 96, duration: 180 }
+export const questions = [
+  'identity',
+  'relation_to_unit',
+  'unit',
+  'function',
+  'level',
+  'manager',
+  'works_on',
+]

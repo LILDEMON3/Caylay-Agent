@@ -83,3 +83,69 @@ export type Operation = {
   total_estimated_cost: number | null
 }
 export type TracePage = { items: Operation[]; root: Operation | null; next_page: number | null }
+export type Person = {
+  id: string
+  parentId: string | null
+  fields: Record<string, string>
+  links: string[]
+  confidence: string | null
+  shadow: boolean
+  partial: boolean
+}
+export type Citation = {
+  msg_id: string
+  quote: string
+  evidence_id: string
+  score: number
+  match: string
+}
+export type Fact = {
+  question: string
+  value: string
+  confidence: string
+  reasoning: string
+  evidence: Citation[]
+  trace_id: string | null
+  verdict_id: string
+  alternatives: string[]
+  source: string
+}
+export type Change = { person_id: string; verdict: Fact; expansion_round: number | null }
+export type Tree = {
+  snapshot_id: string
+  nodes: Person[]
+  above: Person[]
+  service: Person[]
+  external: Person[]
+  other_units: Record<string, Person[]>
+  added_members: Change[]
+  removed_seeds: Change[]
+  unresolved_seeds: string[]
+}
+export type ChartDatum = { id: string; parentId?: string; person?: Person; label?: string }
+export type ReviewScope = Scope & {
+  tree: Tree
+  people: Map<string, Person>
+  inspect: (id: string) => void
+  updated: () => void
+}
+export type Flag = { person_id: string; question: string; reason: string; detail?: string }
+export type Card = { person_id: string; facts: Record<string, Fact>; unresolved: string[] }
+export type Target = 'node' | 'edge' | 'verdict' | 'quote' | 'missing_person'
+export type Rating = {
+  rating_id: string
+  target_type: Target
+  target_id: string
+  label: string
+  comment: string
+  created_at: string
+  snapshot_id: string
+}
+export type Vocabulary = Record<string, { id: string; label: string; description: string }[]>
+export type Segment = {
+  msg_id: string
+  speaker_account?: string
+  speaker_side: string
+  text: string
+  conversation_id: string
+}

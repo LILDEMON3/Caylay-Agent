@@ -3,6 +3,7 @@
 import asyncio
 import json
 from collections.abc import Awaitable, Callable
+from contextlib import nullcontext
 from hashlib import sha256
 from time import monotonic
 
@@ -12,7 +13,7 @@ from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.types import Command
 
 from orgmap.dal.interfaces.research import ResearchStore
-from orgmap.shared.inference_constants import INVESTIGATE
+from orgmap.shared.inference_constants import INVESTIGATE, SUMMARIZE
 from orgmap.shared.logging import log_context
 from orgmap.shared.models.research import Data
 from orgmap.shared.models.scope import RunScope
@@ -58,20 +59,43 @@ class Budget:
 
 class Guard(AgentMiddleware):
     def __init__(
-        self, role: str, thread: str, item: Data, allowed: set[str], budget: Budget, tracer: Tracer
+        self,
+        role: str,
+        thread: str,
+        item: Data,
+        allowed: set[str],
+        budget: Budget,
+        tracer: Tracer,
+        slots: asyncio.Semaphore | None = None,
+        output: int | None = None,
     ) -> None:
         self.actor = f"{thread}/{role}"
         self.item = item
         self.role = role
         self.budget = budget
-        self.allowed = allowed | BUILTINS | ({"task"} if role == ORCHESTRATOR else set())
+        self.slots, self.output = slots, output
+        self.allowed = (
+            allowed
+            if slots is not None
+            else allowed | BUILTINS | ({"task"} if role == ORCHESTRATOR else set())
+        )
         self.tracer = tracer
         self.task_lock = asyncio.Lock()
 
     async def awrap_model_call(
         self, request: ModelRequest, handler: Callable[[ModelRequest], Awaitable[ModelResponse]]
     ) -> ModelResponse:
+        async with self.slots or nullcontext():
+            return await self.model_step(request, handler)
+
+    async def model_step(
+        self, request: ModelRequest, handler: Callable[[ModelRequest], Awaitable[ModelResponse]]
+    ) -> ModelResponse:
         self.budget.charge(self.actor)
+        if self.output:
+            request = request.override(
+                model_settings={**request.model_settings, "max_tokens": self.output}
+            )
         tools = [tool for tool in request.tools if getattr(tool, "name", None) in self.allowed]
         with (
             log_context(
@@ -119,12 +143,20 @@ class Guard(AgentMiddleware):
                 if name == "task":
                     async with self.task_lock:
                         result = await handler(request)
+                elif self.slots is not None and name not in {INVESTIGATE, SUMMARIZE}:
+                    async with self.slots:
+                        result = await handler(request)
                 else:
                     result = await handler(request)
                 outcome = "success"
                 return result
         finally:
-            if outcome == "denied" or name in BUILTINS | {"task", "read_run_summary", INVESTIGATE}:
+            if outcome == "denied" or name in BUILTINS | {
+                "task",
+                "read_run_summary",
+                INVESTIGATE,
+                SUMMARIZE,
+            }:
                 self.budget.store.audit(
                     self.budget.scope,
                     actor=self.actor,

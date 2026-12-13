@@ -6,27 +6,59 @@ from hashlib import sha256
 from orgmap.shared.models.research import Data, Investigation, Report
 
 from ..evidence import ResearchError, held
-from .constants import INVESTIGATORS
+from .constants import CUSTOM_TOOLS, READ_TOOLS
 from .middleware.guard import Budget
 
 
-def identity(item: str, job: Investigation) -> str:
+def identity(item: str, job: Investigation, grants: set[str]) -> str:
     question = " ".join(job.question.split())
-    data = [item, job.specialty, job.focus.strip(), question]
+    data = [item, job.specialty, job.focus.strip(), question, sorted(job.tools), sorted(grants)]
     return sha256(json.dumps(data).encode()).hexdigest()
 
 
 class Assignments:
-    def __init__(self, budget: Budget, actor: str, item: str, role: str) -> None:
-        self.budget, self.actor, self.item, self.role = budget, actor, item, role
+    def __init__(self, budget: Budget, actor: str, item: str) -> None:
+        self.budget, self.actor, self.item = budget, actor, item
 
-    def schedule(self, jobs: list[Investigation]) -> list[Data]:
-        if any(job.specialty not in INVESTIGATORS[self.role] for job in jobs):
-            raise ResearchError("Specialty unavailable to the assigned researcher")
-        batch = {identity(self.item, job): job for job in jobs}
+    def read(self) -> list[Data]:
+        with self.budget.store.transaction(self.budget.scope) as tx:
+            held(tx, self.actor, self.item)
+            return tx.rows("investigations", item=self.item)
+
+    def grants(self, origin: str) -> set[str]:
+        return CUSTOM_TOOLS.intersection(self.budget.policy.allowlists[origin])
+
+    def select(self, origin: str, job: Investigation) -> set[str]:
+        defaults = READ_TOOLS[job.specialty]
+        granted = self.grants(origin)
+        permitted = granted if job.specialty == "custom" else granted & defaults
+        if set(job.tools) - permitted:
+            raise ResearchError("Choose only permitted read tools")
+        selected = set(job.tools) or (defaults & granted)
+        if not selected:
+            raise ResearchError("No permitted evidence tools for this job")
+        return selected
+
+    def schedule(
+        self, jobs: list[Investigation], origin: str, parent: str | None, depth: int
+    ) -> list[Data]:
+        if depth > self.budget.policy.max_depth:
+            raise ResearchError("Delegation depth exhausted")
+        for job in jobs:
+            self.select(origin, job)
+        batch = {identity(self.item, job, self.grants(origin)): job for job in jobs}
         with self.budget.store.transaction(self.budget.scope) as tx:
             held(tx, self.actor, self.item)
             existing = tx.rows("investigations", item=self.item)
+            # Waiting is only allowed down the tree. A duplicate ancestor or sibling
+            # request can otherwise create a cycle between two live checkpoint threads.
+            if any(
+                row["investigation_id"] in batch
+                and row["depth"] < depth
+                and row["status"] != "complete"
+                for row in existing
+            ):
+                raise ResearchError("An earlier level is already working on this question")
             keys = {row["investigation_id"] for row in existing}
             if len(keys | batch.keys()) > self.budget.policy.max_investigators:
                 raise ResearchError("Investigation limit reached. Reuse earlier results.")
@@ -36,6 +68,9 @@ class Assignments:
                         "schedule_investigation",
                         id=key,
                         item=self.item,
+                        origin=origin,
+                        parent=parent,
+                        depth=depth,
                         assignment=job.model_dump_json(),
                     )
             return [

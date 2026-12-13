@@ -28,6 +28,7 @@ ROLES = {
 COORDINATE = """The worker leases one question for you. Read findings and delegate it through task to the named specialist. Include item_id, person_id (cluster for mentions), question, detail and what to investigate. Use only the named specialist. Resolve board questions. Check closure and ask for a revision or an honest unresolved decision if needed. Do not claim extra items."""
 PROTOCOL = """Read /skills/research-protocol/SKILL.md. The worker owns this lease. Investigate only the assigned question. Use the board to communicate. Submit a verdict with literal segment citations, resolve the assigned mention, or mark unresolved before returning."""
 COMMON = {
+    INVESTIGATE,
     "get_dossier",
     "get_sources",
     "get_transcript",
@@ -41,7 +42,7 @@ COMMON = {
     "preview_tree",
     *GRAPH_TOOLS,
 }
-DECIDE = {"mark_unresolved", "submit_verdict", INVESTIGATE}
+DECIDE = {"mark_unresolved", "submit_verdict"}
 GRANTS = {
     ORCHESTRATOR: COMMON | {"claim_items", "release_item", "propose_expansion"},
     IDENTITY: COMMON | DECIDE | {"resolve_entity", "merge_persons", "split_person"},
@@ -90,14 +91,11 @@ SKILLS = {
     ),
 }
 
-INVESTIGATORS = {
-    IDENTITY: ("name", "account", "mention", "transcript", "counterevidence"),
-    MEMBERSHIP: ("community", "transcript", "counterevidence"),
-    STRUCTURE: ("graph", "manager", "transcript", "counterevidence"),
-}
 READ = {"get_sources", "get_dossier", "get_mentions"}
 SEARCH = READ | {"get_transcript", "search_mentions"}
 READ_TOOLS = {
+    "custom": SEARCH,
+    "summary": {"get_transcript"},
     "name": SEARCH,
     "account": READ | {"splink_candidates", "mention_candidates", "endpoint_overlap"},
     "mention": SEARCH | {"mention_candidates"},
@@ -108,10 +106,16 @@ READ_TOOLS = {
     "graph": READ | set(GRAPH_TOOLS),
     "manager": SEARCH | {"powerrank", "springrank", "session_starter_balance"},
 }
-INVESTIGATION_INSTRUCTIONS = """Use investigate for independent searches, long timelines or competing explanations.
-Batch separate jobs in one call. Assign one focus per job. Reuse earlier results. Treat summaries
-as leads only. Retrieve original evidence with get_sources or get_transcript before deciding.
-You own the verdict. Use these specialties only: """
+CUSTOM_TOOLS = set.union(*READ_TOOLS.values()) | {"sql_query", "preview_tree"}
+INVESTIGATION_INSTRUCTIONS = """Delegate independent work proactively whenever useful. Use investigate
+to invent a focused task, choose its read tools and batch independent jobs. The custom specialty
+accepts your own instructions. For one conversation, use summarize_conversation with its ID and
+your question. Never pass raw transcripts. Use investigate with jobs=[] to recover earlier leads.
+Use get_sources or get_transcript to check evidence before deciding. Keep delegation relevant to
+the assigned question. Avoid duplicates. A helper cannot submit decisions."""
+SUMMARY_PROMPT = """Summarize only the specified conversation for the requested purpose.
+The first page is supplied. Follow next_offset with get_transcript using the same session_ids
+until complete. If incomplete, state coverage limits. Use full message IDs from the tag map."""
 LEAF_PROMPT = """Investigate only the assigned focus with the supplied read tools. Look for both supporting
 and contradictory evidence. For counterevidence actively challenge the hypothesis. Graph scores are
 clues only. Use only verified claim IDs and original message IDs from this run. Use empty lists if

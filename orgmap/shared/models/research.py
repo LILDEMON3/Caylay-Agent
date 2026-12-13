@@ -4,7 +4,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from orgmap.shared.inference_constants import MAX_REFERENCES
+from orgmap.shared.inference_constants import MAX_JOB_TOOLS, MAX_REFERENCES
 
 type Text = Annotated[str, Field(min_length=1, max_length=2000, pattern=r"\S")]
 type Identifier = Annotated[str, Field(min_length=1, max_length=256, pattern=r"\S")]
@@ -141,18 +141,39 @@ class Proposal(Input):
 
 
 type Specialty = Literal[
-    "name", "account", "mention", "community", "transcript", "counterevidence", "graph", "manager"
+    "custom",
+    "summary",
+    "name",
+    "account",
+    "mention",
+    "community",
+    "transcript",
+    "counterevidence",
+    "graph",
+    "manager",
 ]
 
 
 class Investigation(Input):
-    specialty: Specialty
+    specialty: Specialty = "custom"
     focus: Identifier = Field(description="A specific account, person, cluster, pair or session ID")
-    question: Text = Field(description="One narrow evidence question, without transcript dumps")
+    question: Text = Field(
+        description="Give the helper your own task and desired outcome without transcript dumps"
+    )
+    tools: list[Identifier] = Field(
+        default_factory=list,
+        max_length=MAX_JOB_TOOLS,
+        description="Optional subset of permitted read tools. Custom tasks default to evidence search.",
+    )
+
+
+class Summarize(Input):
+    conversation_id: Identifier
+    question: Text = Field(description="Which aspects should the summary cover?")
 
 
 class Investigations(Input):
-    jobs: list[Investigation] = Field(min_length=1, max_length=64)
+    jobs: list[Investigation] = Field(max_length=64)
 
 
 class References(Input):

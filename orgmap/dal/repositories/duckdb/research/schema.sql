@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS agent_interrupts (
 -- Stable per work item even when a replacement worker owns the next attempt.
 CREATE TABLE IF NOT EXISTS investigations (
     investigation_id VARCHAR PRIMARY KEY, item_id VARCHAR NOT NULL,
+    origin VARCHAR NOT NULL, parent_id VARCHAR, depth INTEGER NOT NULL,
     assignment JSON NOT NULL, status VARCHAR NOT NULL, attempts INTEGER DEFAULT 0,
     report JSON, updated_at TIMESTAMPTZ DEFAULT current_timestamp
 );

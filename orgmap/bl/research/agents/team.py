@@ -19,7 +19,7 @@ from orgmap.shared.models.research import Data
 
 from ..service import ResearchError, ResearchService
 from .configuration import Configuration
-from .constants import ORCHESTRATOR, ROLES, SPECS
+from .constants import ORCHESTRATOR, SPECS
 from .investigators import Investigators
 from .middleware.guard import Budget, Guard
 
@@ -87,16 +87,15 @@ class Team:
             for tool in self.config.policy.allowlists[name]
             if tool != INVESTIGATE
         ]
-        if investigators and name == investigators.role:
-            tools.append(investigators.tool())
+        if investigators and INVESTIGATE in self.config.policy.allowlists[name]:
+            tools.extend(investigators.tools(name))
         tools.extend(self.extras)
         guard = Guard(name, thread, item, {t.name for t in tools}, self.budget, self.service.tracer)
         return tools, guard
 
     def investigators(self, thread: str, item: Data) -> Investigators | None:
-        if (
-            self.config.policy.max_depth == 1
-            or INVESTIGATE not in self.config.policy.allowlists[ROLES[item["question"]]]
+        if not self.config.policy.max_depth or not any(
+            INVESTIGATE in names for names in self.config.policy.allowlists.values()
         ):
             return None
         return Investigators(
@@ -127,7 +126,7 @@ class Team:
                     system_prompt=self.config.prompts[name],
                 )
             )
-        tools, guard = self.role(ORCHESTRATOR, thread, item)
+        tools, guard = self.role(ORCHESTRATOR, thread, item, investigators)
         interrupts: dict[str, bool | InterruptOnConfig] = {}
         if self.config.policy.approval:
             interrupts["propose_expansion"] = {"allowed_decisions": ["approve", "reject"]}

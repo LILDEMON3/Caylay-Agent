@@ -14,15 +14,16 @@ from ..constants import PRIVACY, PROMPTS
 from ..verdicts import catalog
 from .constants import (
     COORDINATE,
+    CUSTOM_TOOLS,
     GRANTS,
     INVESTIGATION_INSTRUCTIONS,
-    INVESTIGATORS,
     LEAF_PROMPT,
     ORCHESTRATOR,
     PROTOCOL,
     READ_TOOLS,
     SKILLS,
     SPECS,
+    SUMMARY_PROMPT,
 )
 
 
@@ -67,11 +68,11 @@ def configure(
         for name, desc in SPECS.items()
     }
     prompts[ORCHESTRATOR] = pin("prompt", ORCHESTRATOR, COORDINATE) + PRIVACY
-    if policy.max_depth > 1:
-        for role, specialties in INVESTIGATORS.items():
+    if policy.max_depth:
+        for role in GRANTS:
             if INVESTIGATE not in policy.allowlists[role]:
                 continue
-            prompts[role] += "\n" + INVESTIGATION_INSTRUCTIONS + ", ".join(specialties)
+            prompts[role] += "\n" + INVESTIGATION_INSTRUCTIONS
         prompts["investigator"] = pin("prompt", "investigator", LEAF_PROMPT) + PRIVACY
     reviews = {k: pin("prompt", k, v) for k, v in PROMPTS.items()}
     material = [
@@ -83,6 +84,9 @@ def configure(
         extras,
         SPECS,
         context,
+        SUMMARY_PROMPT,
+        INVESTIGATION_INSTRUCTIONS,
+        sorted(CUSTOM_TOOLS),
         {k: sorted(v) for k, v in READ_TOOLS.items()},
     ]
     digest = sha256(json.dumps(material, sort_keys=True).encode()).hexdigest()

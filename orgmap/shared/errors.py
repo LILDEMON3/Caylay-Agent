@@ -27,3 +27,7 @@ class JobConflictError(Exception):
 
 class UnknownStageError(Exception):
     """The selected stage is unavailable in this deployment."""
+
+
+class PauseRequested(Exception):
+    """Leave a run resumable while a person reviews an interrupted action."""

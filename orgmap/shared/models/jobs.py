@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from orgmap.shared.constants import NON_WHITESPACE, QueueDefaults
 from orgmap.shared.models.scope import RunScope
@@ -16,6 +16,13 @@ class NewRun(BaseModel):
     seeds: list[Annotated[str, Field(pattern=NON_WHITESPACE)]] = Field(min_length=1)
     versions: dict[str, Any] = Field(default_factory=dict)
     params: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("params")
+    @classmethod
+    def reject_preauthorization(cls, params: dict[str, Any]) -> dict[str, Any]:
+        if {"research_decision", "research_thread"} & params.keys():
+            raise ValueError("Research approvals require a paused job")
+        return params
 
 
 class JobRequest(BaseModel):

@@ -31,7 +31,16 @@ def enqueue(connection: Connection, run_id: UUID, job: JobRequest) -> UUID:
         if not existing.same_request:
             raise JobConflictError("Work key reused with a different payload")
         return existing.job_id
-    if row.status in ("paused", "cancelled"):
+    decision = job.payload.get("research_decision")
+    resume = (
+        job.kind == "research"
+        and decision in ("approve", "reject")
+        and isinstance(job.payload.get("research_thread"), str)
+        and bool(job.payload["research_thread"].strip())
+    )
+    if decision is not None and (row.status != "paused" or not resume):
+        raise JobConflictError("A decision requires paused research and a review thread")
+    if row.status == "cancelled" or (row.status == "paused" and not resume):
         raise JobConflictError("Run is paused or cancelled")
     job_id = connection.scalar(statement(sql.ENQUEUE), params)
     if job_id is None:

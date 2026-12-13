@@ -75,6 +75,11 @@ class PostgresQueue:
     def renew(self, lease: JobLease, ttl: timedelta) -> bool:
         return self._transition(lease, sql.JOB_RENEW, {"ttl": ttl})
 
+    def pause(self, lease: JobLease) -> bool:
+        """End the current dispatch and release both leases without using a retry."""
+        values = {"status": "cancelled", "error_code": "ApprovalRequired", "delay": None}
+        return self._transition(lease, sql.JOB_FINISH, values, "paused")
+
     def complete(self, lease: JobLease) -> bool:
         values = {"status": "succeeded", "error_code": None, "delay": None}
         return self._transition(lease, sql.JOB_FINISH, values, "completed")

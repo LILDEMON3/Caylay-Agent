@@ -11,7 +11,7 @@ import structlog
 
 from orgmap.dal.interfaces.queue import WorkerQueue
 from orgmap.shared.constants import QueueDefaults as policy
-from orgmap.shared.errors import LeaseLostError, UnknownStageError
+from orgmap.shared.errors import LeaseLostError, PauseRequested, UnknownStageError
 from orgmap.shared.jobs import QueueSettings
 from orgmap.shared.logging import log_context
 from orgmap.shared.models.jobs import JobLease
@@ -72,6 +72,10 @@ class Worker:
                         if trace_id:
                             self._queue.record_trace(lease, trace_id)
                         self._dispatch(lease, lost, trace_id)
+            except PauseRequested:
+                recorded = self._queue.pause(lease)
+                if recorded:
+                    log.info("job.awaiting_review")
             except LeaseLostError:
                 log.warning("job.lease_lost")
                 return
@@ -107,6 +111,9 @@ class Worker:
                 raise UnknownStageError
             with self._tracer.span(stage):
                 handler(lease.scope, payload.copy())
+        except PauseRequested:
+            self._queue.progress(lease, stage, "paused")
+            raise
         except LeaseLostError:
             raise
         except Exception:

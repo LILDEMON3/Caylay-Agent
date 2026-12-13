@@ -27,6 +27,10 @@ class StaleSnapshot(Exception):
     """The caller must inspect intervening corrections."""
 
 
+class LegacySnapshot(Exception):
+    """The original run predates orchestrator placements."""
+
+
 class InvalidCorrection(Exception):
     """The proposed change has no linked person or verified evidence."""
 
@@ -66,6 +70,8 @@ class Results:
         previous = self.current(scope)
         if previous.tree.snapshot_id != change.snapshot_id:
             raise StaleSnapshot
+        if previous.inputs.chart is None:
+            raise LegacySnapshot
         if change.person_id not in previous.cards:
             raise InvalidCorrection
         if change.question == "manager" and (
@@ -100,7 +106,10 @@ class Results:
                 evidence=[citations[k] for k in dict.fromkeys(change.evidence_ids)],
             )
         )
-        result = assemble(scope, previous.inputs, Policy.model_validate(previous.method_params))
+        try:
+            result = assemble(scope, previous.inputs, Policy.model_validate(previous.method_params))
+        except InvalidChart as exc:
+            raise InvalidCorrection from exc
         if not self.store.publish(scope, change.snapshot_id, result):
             raise StaleSnapshot
         structlog.get_logger().info("correction.published", outcome="success")

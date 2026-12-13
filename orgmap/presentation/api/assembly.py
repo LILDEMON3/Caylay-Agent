@@ -4,7 +4,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
 
-from orgmap.bl.assembly.service import InvalidCorrection, ResultMissing, Results, StaleSnapshot
+from orgmap.bl.assembly.service import (
+    InvalidCorrection,
+    LegacySnapshot,
+    ResultMissing,
+    Results,
+    StaleSnapshot,
+)
 from orgmap.presentation.api.scope import RunDep
 from orgmap.shared.models.extraction import Catalog
 from orgmap.shared.models.results import Card, Correction, Flag, Snapshot, Tree
@@ -46,7 +52,13 @@ def router(service: Results) -> APIRouter:
             raise HTTPException(404, "No published result") from exc
         except StaleSnapshot as exc:
             raise HTTPException(409, "Refresh the tree and inspect intervening changes") from exc
+        except LegacySnapshot as exc:
+            raise HTTPException(
+                409, "Run research and assembly with chart support before editing this revision"
+            ) from exc
         except InvalidCorrection as exc:
-            raise HTTPException(422, "Check person, manager and cited evidence") from exc
+            raise HTTPException(
+                422, "Check person, manager, reporting cycles and cited evidence"
+            ) from exc
 
     return api

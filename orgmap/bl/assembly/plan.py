@@ -8,7 +8,7 @@ from orgmap.shared.models.results import AssemblyInput, Decision, Placement
 from orgmap.shared.models.scope import RunScope
 
 from .constants import CHART_PREVIEW
-from .reconcile import reconcile
+from .reconcile import link, precedence, reconcile
 
 
 class InvalidChart(ValueError):
@@ -33,19 +33,24 @@ class ChartEvidence:
         self.cards = reconcile(scope, original, [])
         self.people = sorted(self.cards)
         self.options: dict[str, dict[str, tuple[str, Decision]]] = {p: {} for p in self.people}
-        for person, card in self.cards.items():
-            for key in ("manager", "reports"):
-                fact = card.facts.get(key)
-                if fact is None:
-                    continue
-                report, manager = (person, fact.value) if key == "manager" else (fact.value, person)
-                if report in self.cards and manager in self.cards and report != manager:
-                    self.options[report][fact.verdict_id] = (manager, fact)
-        self.digest = sha256(
-            json.dumps(
-                {p: card.model_dump(mode="json") for p, card in self.cards.items()}, sort_keys=True
-            ).encode()
-        ).hexdigest()
+        # Preserve competing accepted links. A single "reports" card slot cannot
+        # represent every direct report, and recency alone must not select a manager.
+        links = sorted(
+            (d for d in original.decisions if d.question in {"manager", "reports"}),
+            key=precedence,
+        )
+        for fact in links:
+            person = fact.person_id
+            report, manager = (
+                (person, fact.value) if fact.question == "manager" else (fact.value, person)
+            )
+            if report in self.cards and manager in self.cards and report != manager:
+                self.options[report][fact.verdict_id] = (manager, link(scope, fact))
+        material = {
+            "cards": {p: card.model_dump(mode="json") for p, card in self.cards.items()},
+            "candidates": [d.model_dump(mode="json") for d in links],
+        }
+        self.digest = sha256(json.dumps(material, sort_keys=True).encode()).hexdigest()
 
     def describe(self, person: str) -> dict:
         facts = self.cards[person].facts
@@ -57,9 +62,13 @@ class ChartEvidence:
                     manager_id=manager,
                     verdict_id=key,
                     confidence=d.confidence,
+                    direction=d.question,
+                    reasoning=d.reasoning[:CHART_PREVIEW],
                     quotes=[
                         dict(
                             msg_id=q.msg_id,
+                            conversation_id=q.conversation_id,
+                            speaker=q.speaker_account,
                             quote=q.quote[:CHART_PREVIEW],
                             shortened=len(q.quote) > CHART_PREVIEW,
                         )

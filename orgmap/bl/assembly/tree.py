@@ -1,38 +1,26 @@
-"""Tier: BL · Optimize only proposed edges and record every displaced verdict for review."""
+"""Tier: BL · Publish the orchestrator's decisions and flag conflicts without inferring new links."""
 
-from typing import Self
-
-from pydantic import Field, FiniteFloat, model_validator
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from orgmap.bl.assembly import constants as c
+from orgmap.bl.assembly.plan import ChartEvidence, InvalidChart, acyclic
 from orgmap.bl.assembly.reconcile import reconcile
-from orgmap.bl.graph.service import edmonds_tree
-from orgmap.shared.models.graph import ManagerEdge
 from orgmap.shared.models.results import AssemblyInput, Card, Change, Flag, Node, Snapshot, Tree
 from orgmap.shared.models.scope import RunScope
 
 
 class Policy(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="ORGMAP_ASSEMBLY_", frozen=True)
-    low: FiniteFloat = Field(default=c.LOW, gt=0)
-    medium: FiniteFloat = c.MEDIUM
-    high: FiniteFloat = c.HIGH
-    root_weight: FiniteFloat = c.ROOT_WEIGHT
+    model_config = SettingsConfigDict(env_prefix="ORGMAP_ASSEMBLY_", frozen=True, extra="ignore")
     max_reports: int = Field(default=c.MAX_REPORTS, gt=0)
     max_depth: int = Field(default=c.MAX_DEPTH, gt=0)
-
-    @model_validator(mode="after")
-    def ordered(self) -> Self:
-        if not self.low < self.medium < self.high:
-            raise ValueError("Confidence weights must increase strictly")
-        return self
 
 
 def classify(cards: dict[str, Card], inputs: AssemblyInput) -> Tree:
     tree = Tree()
     for p, card in cards.items():
         node = Node(id=p, fields={q: v.value for q, v in card.facts.items()})
+        node.parentId = node.fields.get("manager")
         relation = card.facts.get("relation_to_unit")
         node.confidence = relation.confidence if relation else None
         node.partial = p in inputs.partial_people
@@ -60,30 +48,59 @@ def classify(cards: dict[str, Card], inputs: AssemblyInput) -> Tree:
     return tree
 
 
-def candidates(cards: dict[str, Card], eligible: set[str], policy: Policy) -> list[ManagerEdge]:
-    edges = []
-    for p in sorted(eligible):
-        decision = cards[p].facts.get("manager")
-        if decision is None:
+def apply_plan(
+    scope: RunScope, inputs: AssemblyInput, cards: dict[str, Card], flags: list[Flag]
+) -> None:
+    evidence = ChartEvidence(scope, inputs)
+    placements = evidence.published(inputs)
+    parents: dict[str, str | None] = {}
+    for person, card in cards.items():
+        current = card.facts.get("manager")
+        if current and current.source == "human":
+            if current.value not in cards:
+                raise InvalidChart("A corrected manager no longer exists")
+            parents[person] = current.value
             continue
-        choices = (
-            {} if decision.source == "human" else dict.fromkeys(decision.alternatives, policy.low)
+        choice = placements[person]
+        parents[person] = choice.manager_id
+        if choice.verdict_id is None:
+            if card.facts.pop("manager", None) is not None:
+                flags.append(
+                    Flag(person_id=person, question="manager", reason="manager_unconfirmed")
+                )
+            continue
+        manager, verdict = evidence.options[person][choice.verdict_id]
+        # A selected 'reports' verdict states the same edge in the other direction.
+        card.facts["manager"] = verdict.model_copy(
+            update={
+                "person_id": person,
+                "question": "manager",
+                "value": manager,
+                "reasoning": verdict.reasoning + "\n" + choice.explanation,
+            }
         )
-        # One human edge outweighs every machine edge that might displace it.
-        # Human-only cycles remain visible as conflicts.
-        choices[decision.value] = (
-            max(policy.root_weight, policy.high) + policy.high * len(eligible)
-            if decision.source == "human"
-            else getattr(policy, decision.confidence)
-        )
-        for parent, weight in sorted(choices.items()):
-            if parent in eligible and parent != p:
-                edges.append(ManagerEdge(manager=parent, report=p, weight=weight))
-    return edges
+        card.unresolved = [key for key in card.unresolved if key != "manager"]
+    acyclic(parents)
+    for person, card in cards.items():
+        report = card.facts.get("reports")
+        if report and parents.get(report.value) != person:
+            del card.facts["reports"]
+            flags.append(Flag(person_id=person, question="reports", reason="report_unconfirmed"))
 
 
 def check(tree: Tree, flags: list[Flag], policy: Policy) -> None:
-    hierarchy = {node.id: node for node in tree.nodes + tree.above}
+    hierarchy = {
+        node.id: node
+        for group in (
+            tree.nodes,
+            tree.above,
+            tree.external,
+            tree.service,
+            *tree.other_units.values(),
+        )
+        for node in group
+    }
+    members = {node.id for node in tree.nodes}
     above = {node.id for node in tree.above}
     counts = dict.fromkeys(hierarchy, 0)
     for person, node in hierarchy.items():
@@ -92,10 +109,8 @@ def check(tree: Tree, flags: list[Flag], policy: Policy) -> None:
             flags.append(Flag(person_id=p, question="manager", reason=reason, detail=manager))
 
         if node.parentId is None:
-            flag("unplaced")
-        if node.parentId != node.fields.get("manager"):
-            flag("manager_displaced")
-        if node.parentId is None:
+            if person in members:
+                flag("unplaced")
             continue
         counts[node.parentId] += 1
         parent = hierarchy[node.parentId]
@@ -123,31 +138,8 @@ def check(tree: Tree, flags: list[Flag], policy: Policy) -> None:
 def assemble(scope: RunScope, inputs: AssemblyInput, policy: Policy) -> Snapshot:
     flags: list[Flag] = []
     cards = reconcile(scope, inputs, flags)
+    apply_plan(scope, inputs, cards, flags)
     tree = classify(cards, inputs)
-    eligible = {node.id for node in tree.nodes + tree.above}
-    parents = (
-        edmonds_tree(candidates(cards, eligible, policy), policy.root_weight, sorted(eligible))
-        if eligible
-        else {}
-    )
-    for node in tree.nodes + tree.above:
-        node.parentId = parents.get(node.id)
-    for group in tree.other_units.values():
-        for node in group:
-            node.links = [
-                peer.id
-                for peer in tree.nodes
-                if peer.fields.get("function")
-                and peer.fields["function"] == node.fields.get("function")
-            ]
-            if node.fields.get("manager") in eligible:
-                flags.append(
-                    Flag(person_id=node.id, question="manager", reason="other_unit_reports_inside")
-                )
-    for node in tree.service:
-        node.links = [
-            target for key in ("manager", "reports") if (target := node.fields.get(key)) in cards
-        ]
     for card in cards.values():
         for question in card.unresolved:
             flags.append(Flag(person_id=card.person_id, question=question, reason="unresolved"))

@@ -10,3 +10,10 @@ __pycache__/
 *.duckdb
 *.duckdb.wal
 .uv-cache/
+
+run-data/
+
+node_modules/
+dist/
+
+*.env

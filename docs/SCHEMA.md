@@ -1,15 +1,14 @@
 # Step 0.6 · PostgreSQL schema
 
-Approved design with repository-managed API keys. Registry revision `r0001_organizations` is applied locally. Organization databases and runtime
+Registry revision `r0001_organizations` is applied locally. Organization databases and runtime
 logins remain manually provisioned. No HTTP routes change in this step.
 
 ## 1. Registry database
 
 One database address per organization, with distinct runtime logins for test
 and prod. Use a canonical hostname. Database credentials come from the
-deployment environment. A key grants access to one organization and environment.
-The planned authentication loader will read high-entropy key digests and scopes
-from `config/api_keys.toml`. Raw keys remain with clients.
+deployment environment. The gateway controls HTTP access.
+The registry stores routing information for active organizations.
 
 ```sql
 CREATE TABLE public.organizations (
@@ -210,3 +209,12 @@ or deletion jobs are enabled by this migration.
    per database and verify both schema versions before enabling a route.
 4. Confirm role isolation and recovery on manually supplied organization
    databases. Do not seed records or create organizations automatically.
+
+## Phase 8.1 · Delegated work
+
+The per-run DuckDB table `investigations` stores one assignment per stable
+`investigation_id`. Fields include `item_id`, originating role, parent ID,
+depth, JSON assignment, status, attempt count, optional JSON report and update time.
+Statuses are pending, running, complete and failed. The workspace TTL removes it.
+PostgreSQL uses existing LangGraph checkpoints and session advisory locks in the
+registry. There is no new durable transcript table or Alembic revision.

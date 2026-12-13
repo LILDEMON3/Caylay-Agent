@@ -82,13 +82,26 @@ different database. Changing configuration does not migrate existing data.
 These declarations describe the adapter targets. Live connections, permissions
 and volume access still need verification when the adapters are implemented.
 
-## API client keys
+## HTTP access
 
-The authentication step will read `config/api_keys.toml` from the repository.
-Store only SHA-256 digests of randomly generated high-entropy keys along with
-organization, environment and validity metadata. There are currently no entries
-and no authentication loader. Rotation and revocation require distributing
-the updated configuration to both OpenShift legs. Never commit raw client keys.
+The application accepts requests without client API keys. Remove the obsolete
+`ORGMAP_API_KEYS_FILE` setting from any copied dotenv file. The API and the
+console proxy must both sit behind your access controls. Anyone who can reach
+either endpoint can list active organizations, access transcripts and request
+work or edits. The API enforces active database routing and run scope.
+It relies on the gateway to authorize callers, including organization access.
+
+Set `ORGMAP_API_ENV=test` on the test API and `ORGMAP_API_ENV=prod` on both
+production legs. This sets the default and rejects conflicting query parameters.
+Without a pin, direct requests select `?env=test` or `?env=prod` and default to
+test. Set `ORGMAP_WORKER__ENV` and `UI_ENV` independently to match the intended
+deployment. Restart the processes after changing their settings.
+
+For individual ratings, tool ownership and version history, have a trusted
+gateway overwrite `X-Forwarded-User` with a stable reviewer identifier. The
+console proxy forwards this field. It is attribution only. Missing identities
+share the `anonymous` actor. PostgreSQL logins, upstream provider credentials
+and stage idempotency keys are independent of this change.
 
 ## Registry migration login
 
@@ -114,3 +127,77 @@ backslashes with a backslash. On Linux, keep the file readable by the process
 owner only, with mode 0600. Leave `PGPASSWORD` unset so a global password
 does not override per-login selection. The app's dotenv loader handles
 ORGMAP settings only. See [registration](ORGANIZATIONS.md) for validation.
+
+## External PostgreSQL and OpenShift cleanup
+
+A CronJob starts a pod from the backend image. The pod connects over TCP
+directly to PostgreSQL, independently of the UI, API and GSLB. It can run
+on a different server from the database.
+
+1. Supply `ORGMAP_REGISTRY_HOST`, `ORGMAP_REGISTRY_PORT`,
+   `ORGMAP_REGISTRY_DATABASE`, `ORGMAP_REGISTRY_USER` and
+   `ORGMAP_REGISTRY_PASSWORD` using the same runtime settings as the worker.
+   Use a resolvable external hostname. The Compose hostname `postgres`
+   applies only on the local Compose network.
+2. Allow pod DNS resolution and outbound TCP to the registry and every active
+   organization's registered host and port. Allow the cluster egress addresses
+   on the PostgreSQL side, including firewall and PostgreSQL access rules.
+   Mount the same runtime passfile and any required TLS CA as the worker.
+   For certificate verification use `PGSSLMODE=verify-full` and
+   `PGSSLROOTCERT` pointing to the CA file.
+3. Mount the worker's shared persistent volume at `ORGMAP_WORKSPACE_ROOT`
+   with permission to remove expired run directories. Both legs and the job
+   must see the same files. A separate local volume could cause cleanup
+   to mark files as removed even when they still exist on the other leg.
+4. Schedule one CronJob per environment for the shared installation. Set
+   `concurrencyPolicy: Forbid` on each and run
+   `python -m orgmap.app.cli.cleanup --env test` or use `--env prod`.
+   There is no need to run a CronJob on the PostgreSQL host.
+   To check connectivity without expiring data, run
+   `python -m orgmap.app.cli.isolation "$FIRST_ORG_ID" "$SECOND_ORG_ID"`
+   from a diagnostic pod with access to two active organizations and both
+   schemas. The cleanup command itself performs real deletions.
+
+## Run volume and expiry
+
+Mount the same persistent filesystem at `ORGMAP_WORKSPACE_ROOT` for the API,
+workers and cleanup job on both legs. Require cross-host POSIX file locking
+and coherent rename/write semantics. Confirm both with your storage provider
+before enabling multiple nodes. Local default is `./run-data`. A hash of the
+organization ID, the environment and run UUID select an independent database.
+One process at a time opens each run database. Different runs can proceed in
+parallel. SQL transactions hold the file lock. Network calls should occur after
+releasing it. Maximum lock wait is 30 seconds. The defaults for DuckDB are two
+threads and 512 MB per connection plus Python and graph allocations.
+
+Schedule the following command from a CronJob separately for test and prod.
+It can delete expired intermediates. Review the stored policy before enabling it.
+
+```sh
+.venv/bin/python -m orgmap.app.cli.cleanup --env test
+```
+
+Each new run records the selected lifetime. After successful assembly, the
+default is seven days (ORGMAP_WORKSPACE_TTL_S). Failed and cancelled runs have
+a 30-day recovery window (ORGMAP_RECOVERY_TTL_S). Successful partial runs
+without an assembled snapshot require explicit follow-up. A sweep processes
+at most 100 due runs per active organization. Disabled organizations are skipped.
+The operation serializes with writers, checks for jobs and unexpired leases,
+then removes the run's intermediate directory and PostgreSQL edge rows.
+The lock file remains. PostgreSQL run metadata, checkpoints and final results
+are retained. A retry can finish metadata cleanup after an interrupted deletion.
+A new full analysis after expiry requires a new run ID.
+
+## Cornucopia Console
+
+The standalone Node process reads `UI_ENV`, `BACKEND_URL`, `UI_HOST` and
+`UI_PORT` at startup. See the [test and production settings](phase12.md#serve-test-and-production-independently).
+These settings are independent of the Python process.
+
+## Research helpers and inference limits
+
+Use the [Phase 8.1 configuration guide](phase8-1.md#configure-the-inference-server)
+for the three model roles, serving tokenizer, context limits, concurrency and
+helper policy. Export the settings into the processes. The new global slot
+limit uses dedicated registry sessions on both legs. Budget additional connections
+for waiting callers and preserve session affinity to PostgreSQL.

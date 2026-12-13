@@ -1,4 +1,0 @@
-# Inbound API authorization policy. Keep raw keys out of Git.
-# Each entry will hold a SHA-256 digest of a high-entropy key, organization_id,
-# env, and optional expiration or revocation metadata. No clients are enrolled.
-api_keys = []

@@ -1,0 +1,59 @@
+"""Tier: BL · Build an immutable configuration from this run's pinned organization versions."""
+
+import json
+from dataclasses import dataclass
+from hashlib import sha256
+
+from orgmap.dal.interfaces.research import Versions
+from orgmap.shared.errors import ConfigurationError
+from orgmap.shared.models.scope import RunScope
+from orgmap.shared.research_config import AgentPolicy
+
+from ..constants import PRIVACY, PROMPTS
+from ..verdicts import catalog
+from .constants import COORDINATE, GRANTS, ORCHESTRATOR, PROTOCOL, SKILLS, SPECS
+
+
+@dataclass(frozen=True)
+class Configuration:
+    policy: AgentPolicy
+    skills: dict[str, str]
+    prompts: dict[str, str]
+    digest: str
+
+
+def configure(scope: RunScope, versions: Versions, model: str, extras: list[str]) -> Configuration:
+    def pin(kind: str, name: str, default: str) -> str:
+        content = versions.pinned(scope, kind, name)
+        if content is None:
+            versions.pin_default(scope, kind, name, default)
+            return default
+        return content
+
+    default_policy = AgentPolicy()
+    default_policy.allowlists = {name: sorted(grants) for name, grants in GRANTS.items()}
+    policy = AgentPolicy.model_validate_json(
+        pin("config", "research", default_policy.model_dump_json())
+    )
+    if set(policy.allowlists) != set(GRANTS) or policy.agent_seconds >= policy.lease_seconds:
+        raise ConfigurationError(
+            "Configure every role and keep the item deadline shorter than the lease"
+        )
+    for role, names in policy.allowlists.items():
+        if set(names) - GRANTS[role]:
+            raise ConfigurationError("Tool outside the reviewed role boundary")
+    skills = {}
+    for name, (desc, body) in SKILLS.items():
+        text = f"---\nname: {name}\ndescription: {desc}\n---\n{body}"
+        skills[name] = pin("skill", name, text)
+    options = catalog(versions, scope).model_dump_json()
+    skills["org-overlay"] += "\n" + options
+    prompts = {
+        name: pin("prompt", name, desc + " " + PROTOCOL) + PRIVACY + "\nCatalog: " + options
+        for name, desc in SPECS.items()
+    }
+    prompts[ORCHESTRATOR] = pin("prompt", ORCHESTRATOR, COORDINATE) + PRIVACY
+    reviews = {k: pin("prompt", k, v) for k, v in PROMPTS.items()}
+    material = [policy.model_dump(), skills, prompts, reviews, model, extras, SPECS]
+    digest = sha256(json.dumps(material, sort_keys=True).encode()).hexdigest()
+    return Configuration(policy, skills, prompts, digest)

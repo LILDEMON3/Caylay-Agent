@@ -10,3 +10,5 @@ __pycache__/
 *.duckdb
 *.duckdb.wal
 .uv-cache/
+
+run-data/

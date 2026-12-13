@@ -1,8 +1,6 @@
 """Tier: BL · Use DSPy to evolve instructions while production owns rendering and validation."""
 
-from typing import Any
-
-import dspy
+import dspy  # type: ignore[import-untyped]
 
 from orgmap.bl.feedback.service import score
 from orgmap.bl.optimization.metric import judged
@@ -29,7 +27,12 @@ class ProductionAdapter:
         self.target = target
 
     def __call__(
-        self, lm: Any, lm_kwargs: dict, demos: list, signature: Any, inputs: dict
+        self,
+        lm: dspy.LM,
+        lm_kwargs: dict,
+        demos: list,
+        signature: type[dspy.Signature],
+        inputs: dict,
     ) -> list[dict[str, str]]:
         item = self.training[int(inputs["case_id"])]
         result = self.program(item, signature.instructions)
@@ -37,12 +40,12 @@ class ProductionAdapter:
 
     def metric(
         self,
-        gold: Any,
-        pred: Any,
-        trace: Any = None,
+        gold: dspy.Example,
+        pred: dspy.Prediction,
+        trace: object = None,
         pred_name: str | None = None,
-        pred_trace: Any = None,
-    ) -> Any:
+        pred_trace: object = None,
+    ) -> dspy.Prediction:
         item = self.training[int(gold.case_id)]
         result = Prediction.model_validate_json(pred.result)
         outcome = score([judged(item, result)], self.target)

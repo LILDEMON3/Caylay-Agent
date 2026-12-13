@@ -131,3 +131,9 @@ routing. Run `make lint` and the guide's inspection commands. Local PostgreSQL
 prepared all five new statements. The CLI listed zero organizations and the
 registry remained at r0001_organizations. No organization rows were inserted.
 Activation and cross-organization verification await real provisioned databases.
+
+## 2026-12-12 · Phase 0 · Execution and isolation
+
+Locked lint passed. FastAPI health returned ok from the local registry. Applied empty registry, test and prod schemas in an isolated PostgreSQL 16 instance and verified both runtime grants. Prepared 32 PostgreSQL statements and four DuckDB edge queries. The live registry has no organizations. Queue processing and cross-organization checks require operator-supplied data.
+
+See [phase 0 review and manual checks](API.md).

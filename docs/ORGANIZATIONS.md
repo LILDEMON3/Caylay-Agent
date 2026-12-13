@@ -68,3 +68,16 @@ and retains them until shutdown. Size PostgreSQL for the sum across active
 logins, processes and both legs. If the registry is unavailable, new lookups
 fail even for pooled connections. Restart processes to release idle pools
 for retired routes.
+
+## Compare two real organizations
+
+After enabling both, use the actual IDs to inspect the four runtime routes.
+
+```sh
+.venv/bin/python -m orgmap.app.cli.isolation "$FIRST_ORG_ID" "$SECOND_ORG_ID"
+```
+
+Expect four lines with ID, schema, database, login and revision. The command
+checks separate endpoints and effective schema privileges using real runtime
+connections. A nonzero exit indicates a failure. It cannot identify DNS aliases,
+verify all possible inherited role switches, or replace reviewing CONNECT grants.

@@ -84,3 +84,47 @@ class OrganizationAction(StrEnum):
     ENABLE = auto()
     DISABLE = auto()
     CHECK = auto()
+
+
+class QueueDefaults:
+    """Bound polling, lease and retry policy for background jobs."""
+
+    PIPELINE: Final = "pipeline"
+    STAGES_KEY: Final = "_pipeline_stages"
+    MANUAL_STAGES: Final = frozenset({"optimize"})
+    RENEWALS_PER_LEASE: Final = 3
+    DEFAULT_POLL_S: Final = 2.0
+    DEFAULT_LEASE_S: Final = 90
+    DEFAULT_ATTEMPTS: Final = 4
+    DEFAULT_RETRY_BASE_S: Final = 5
+    DEFAULT_RETRY_CAP_S: Final = 300
+    MAX_ATTEMPTS: Final = 32
+    MAX_INTERVAL_S: Final = 86400
+    MAX_WORK_KEY: Final = 128
+
+
+class WorkspaceDefaults:
+    """Budget each open run independently of the PostgreSQL pool size."""
+
+    ROOT: Final = "./run-data"
+    THREADS: Final = 2
+    MEMORY_MB: Final = 512
+    LOCK_WAIT_S: Final = 30
+    EDGE_BATCH_SIZE: Final = 2048
+    TTL_SECONDS: Final = 604800
+    RECOVERY_SECONDS: Final = 2592000
+
+
+class ApiDefaults:
+    PREFIX: Final = "/api/v1"
+    KEY_HEADER: Final = "X-API-Key"
+    KEYS_FILE: Final = "config/api_keys.toml"
+    DIGEST_PATTERN: Final = "^[a-f0-9]{64}$"
+    TITLE: Final = "Orgmap"
+
+
+class TraceDefaults:
+    DISABLED: Final = "disabled"
+    OPIK: Final = "opik"
+    PROJECT: Final = "orgmap"
+    ANALYTICS_ENV: Final = "OPIK_ANALYTICS_ENABLE"

@@ -92,6 +92,10 @@ export type Person = {
   partial: boolean
 }
 export type Citation = {
+  conversation_id?: string | null
+  conversation_start?: string | null
+  start_offset_s?: number | null
+  speaker_account?: string | null
   msg_id: string
   quote: string
   evidence_id: string

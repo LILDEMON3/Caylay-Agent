@@ -38,7 +38,16 @@ export function Quote({ scope, citation }: { scope: ReviewScope; citation: Citat
   )
   return (
     <blockquote className="stack">
-      <div>“{citation.quote}”</div>
+      <div dir="auto">“{citation.quote}”</div>
+      <small>
+        Conversation {citation.conversation_id ?? 'unavailable'} · Message {citation.msg_id}
+        {citation.speaker_account && ' · Speaker ' + citation.speaker_account}
+        {citation.conversation_start &&
+          (citation.start_offset_s == null
+            ? ' · Conversation start ' + citation.conversation_start + ' (segment time unavailable)'
+            : ' · Segment start ' +
+              new Date(Date.parse(citation.conversation_start) + citation.start_offset_s * 1000).toISOString())}
+      </small>
       <div className="actions">
         <button className="link" onClick={() => toggle(!open)}>
           {open ? 'Hide context' : 'Show context'}

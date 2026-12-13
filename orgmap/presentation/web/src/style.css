@@ -855,3 +855,27 @@ form label.rubric {
 .binding label::first-letter {
   text-transform: uppercase;
 }
+
+.downloads {
+  padding: 16px;
+  background: var(--wash);
+  border-left: 3px solid var(--blue);
+}
+.downloads small {
+  display: block;
+}
+.downloads a {
+  color: var(--ink);
+  background: white;
+  padding: 9px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  text-decoration: none;
+}
+.downloads a:first-child {
+  background: var(--blue);
+  color: white;
+}
+.downloads a:hover {
+  text-decoration: underline;
+}

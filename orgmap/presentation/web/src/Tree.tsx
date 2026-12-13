@@ -8,22 +8,22 @@ export const nameOf = (person: Person) => person.fields.identity || person.id
 function chartRows(tree: Tree): ChartDatum[] {
   // The chart requires exactly one root. Use internal keys so person IDs can never
   // collide with grouping labels or become element IDs in D3.
-  const ids = new Map([...tree.nodes, ...tree.above].map((p, i) => [p.id, 'n' + i]))
-  const above = new Set(tree.above.map((p) => p.id))
-  const groups: ChartDatum[] = [{ id: 'root', label: 'Organization' }]
-  const members = tree.nodes.map((person) => ({
-    id: ids.get(person.id)!,
-    person,
-    parentId: person.parentId ? (ids.get(person.parentId) ?? 'unplaced') : 'unplaced',
-  }))
-  if (members.some((p) => p.parentId === 'unplaced'))
-    groups.push({ id: 'unplaced', parentId: 'root', label: 'Unplaced' })
-  const band = tree.above.map((person) => ({
-    id: ids.get(person.id)!,
-    person,
-    parentId: person.parentId && above.has(person.parentId) ? ids.get(person.parentId) : 'root',
-  }))
-  return [...groups, ...band, ...members]
+  const all = [
+    ...tree.above,
+    ...tree.nodes,
+    ...Object.values(tree.other_units).flat(),
+    ...tree.service,
+    ...tree.external,
+  ]
+  const ids = new Map(all.map((p, i) => [p.id, 'n' + i]))
+  return [
+    { id: 'root', label: 'No confirmed manager' },
+    ...all.map((person) => ({
+      id: ids.get(person.id)!,
+      person,
+      parentId: (person.parentId && ids.get(person.parentId)) || 'root',
+    })),
+  ]
 }
 function markup({ data }: { data: ChartDatum }) {
   // D3 accepts HTML strings. Only serialize text nodes created by the browser.
@@ -176,7 +176,7 @@ export function OrganizationTree({ scope }: { scope: ReviewScope }) {
       ) : (
         <>
           <Group title="Above the unit" people={tree.above} scope={scope} />
-          {!list && tree.nodes.length > 0 && <Chart scope={scope} />}
+          {!list && people.size > 0 && <Chart scope={scope} />}
           {list && (
             <Group title="Members" people={tree.nodes.filter((p) => p.parentId)} scope={scope} />
           )}

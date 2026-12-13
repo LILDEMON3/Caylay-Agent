@@ -21,3 +21,8 @@ export const headers = {
   'Content-Security-Policy':
     "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 }
+
+export const downloads = new Map([
+  ['report', { mime: 'text/html', extension: 'html' }],
+  ['graph.svg', { mime: 'image/svg+xml', extension: 'svg' }],
+])

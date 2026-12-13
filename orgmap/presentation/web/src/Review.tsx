@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { api } from './constants'
 import { useData } from './api'
 import { human, Icon, Load, Status } from './common'
 import { OrganizationTree } from './Tree'
@@ -140,6 +141,8 @@ export function Review({ scope, page }: { scope: Scope; page: Page }) {
       {notice && <p role="status">{notice}</p>}
       <Load state={tree}>
         {(data) => {
+          const base = api + scope.path
+          const revisionQuery = '?snapshot_id=' + data.snapshot_id
           const all = [
             ...data.nodes,
             ...data.above,
@@ -156,6 +159,16 @@ export function Review({ scope, page }: { scope: Scope; page: Page }) {
           }
           return (
             <div className="stack" key={data.snapshot_id}>
+              <div className="between downloads">
+                <div>
+                  <strong>Organization report</strong>
+                  <small>People, supporting quotes and reporting lines</small>
+                </div>
+                <div className="actions">
+                  <a href={base + '/report' + revisionQuery} download>Download report · HTML</a>
+                  <a href={base + '/graph.svg' + revisionQuery} download>Chart · SVG</a>
+                </div>
+              </div>
               {page === 'tree' ? (
                 <OrganizationTree scope={review} />
               ) : page === 'flags' ? (

@@ -3,7 +3,7 @@ import https from 'node:https'
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
-import { api, defaults, headers, types } from './constants.mjs'
+import { api, defaults, downloads, headers, types } from './constants.mjs'
 
 const env = process.env.UI_ENV ?? defaults.env
 if (!['test', 'prod'].includes(env)) throw Error('UI_ENV must be test or prod')
@@ -47,7 +47,11 @@ function forward(req, res, url) {
   }
   url.searchParams.set('env', env)
   const path = backend.pathname.replace(/\/$/, '') + url.pathname + url.search
-  const allowed = { accept: 'application/json' }
+  const route = url.pathname.slice(api.length).split('/')
+  const file = req.method === 'GET' && route.length === 4 && route[1] === 'runs'
+    ? downloads.get(route[3])
+    : undefined
+  const allowed = { accept: file?.mime ?? 'application/json' }
   for (const key of ['x-forwarded-user', 'content-type', 'idempotency-key', 'content-length']) {
     if (req.headers[key]) allowed[key] = req.headers[key]
   }
@@ -60,7 +64,20 @@ function forward(req, res, url) {
         response.resume()
         return json(res, 502, { detail: 'Use the final backend URL without redirects' })
       }
-      res.writeHead(response.statusCode, { 'Content-Type': 'application/json' })
+      if (file && response.statusCode === 200) {
+        if (response.headers['content-type']?.split(';')[0] !== file.mime) {
+          response.resume()
+          return json(res, 502, { detail: 'Unexpected report format' })
+        }
+        const revision = url.searchParams.get('snapshot_id')
+        const name = revision && /^[a-f0-9-]{36}$/i.test(revision) ? 'cornucopia-' + revision : 'cornucopia'
+        res.writeHead(200, {
+          'Content-Type': file.mime + '; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="' + name + '.' + file.extension + '"',
+        })
+      } else {
+        res.writeHead(response.statusCode, { 'Content-Type': 'application/json' })
+      }
       response.on('error', () => res.destroy())
       response.pipe(res)
     },

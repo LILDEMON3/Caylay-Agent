@@ -1,6 +1,6 @@
 """Tier: BL · Schedule one stage or an explicit ordered pipeline snapshot."""
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -20,8 +20,14 @@ from orgmap.shared.models.scope import OrganizationScope, RunScope
 
 class PipelineService:
     def __init__(
-        self, runs: RunStore, queue: WorkerQueue, stages: Iterable[str], max_attempts: int
+        self,
+        runs: RunStore,
+        queue: WorkerQueue,
+        stages: Iterable[str],
+        max_attempts: int,
+        active_versions: Callable[[OrganizationScope], dict[str, str]],
     ) -> None:
+        self._active_versions = active_versions
         self._runs = runs
         self._queue = queue
         self._stages = tuple(stages)
@@ -37,6 +43,11 @@ class PipelineService:
         """A deferred run reserves its ID for attaching sources before the first job."""
         run = RunScope(**scope.model_dump(), run_id=uuid4())
         _check_payload(request.params)
+        if any("/" in key or key == "research_hash" for key in request.versions):
+            raise JobConflictError("Version pins are managed by the server")
+        request = request.model_copy(
+            update={"versions": request.versions | self._active_versions(scope)}
+        )
         job = None if defer else self._request(policy.PIPELINE, {}, None)
         job_id = self._runs.create(run, request, job)
         return CreatedRun(run_id=run.run_id, job_id=job_id)

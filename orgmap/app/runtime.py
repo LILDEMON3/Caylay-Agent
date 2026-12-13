@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 
+from orgmap.app.feedback import build_versions
 from orgmap.bl.pipeline.service import PipelineService
 from orgmap.dal.repositories.postgres.connections import PostgresConnections
 from orgmap.dal.repositories.postgres.queue import PostgresQueue
@@ -17,4 +18,5 @@ def pipeline_service(
         PostgresQueue(db),
         stages,
         settings.worker.max_attempts,
+        build_versions(db).active,
     )

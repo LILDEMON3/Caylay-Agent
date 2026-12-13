@@ -138,7 +138,11 @@ class VersionService:
             if not rollback:
                 source = scope.model_copy(update={"env": "test"})
         version = next(
-            (v for v in self.store.history(source) if v.kind == kind and v.version_id == version_id),
+            (
+                v
+                for v in self.store.history(source)
+                if v.kind == kind and v.version_id == version_id
+            ),
             None,
         )
         if version is None:

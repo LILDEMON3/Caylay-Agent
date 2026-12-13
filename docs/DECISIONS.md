@@ -201,3 +201,9 @@ See [phase 8 review and manual checks](phase8.md).
 Reconcile reviewed verdicts deterministically and persist snapshots with their evidence in PostgreSQL. A correction publishes only if its expected snapshot is still current.
 
 See [phase 9 review and manual checks](phase9.md).
+
+## 2026-12-13 · Phase 10 · Feedback and versioning
+
+Select active versions from PostgreSQL at run creation. Reject client attempts to override server pins. Store reviewed ratings independently and gate promotions by environment.
+
+See [phase 10 review and manual checks](phase10.md).

@@ -191,3 +191,9 @@ See [phase 8 review and manual checks](phase8.md).
 Lint, 25 OpenAPI paths and migration o0002_results on both empty runtime schemas passed. No real verdicts were supplied.
 
 See [phase 9 review and manual checks](phase9.md).
+
+## 2026-12-13 · Phase 10 · Feedback and versioning
+
+Lint and 36 API paths passed. Applied registry r0002_base and organization o0003_feedback to isolated PostgreSQL. No production promotion was performed.
+
+See [phase 10 review and manual checks](phase10.md).

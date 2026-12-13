@@ -4,7 +4,17 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from orgmap.app import assembly, extract, graph, ingestion, preparation, research, resolve, verify
+from orgmap.app import (
+    assembly,
+    extract,
+    feedback,
+    graph,
+    ingestion,
+    preparation,
+    research,
+    resolve,
+    verify,
+)
 from orgmap.app.runtime import pipeline_service
 from orgmap.app.storage import build_edges, build_workspace
 from orgmap.app.tracing import get_tracer
@@ -28,7 +38,7 @@ def handlers(db: PostgresConnections, settings: Settings) -> dict[str, StageHand
         "ingest": ingestion.build_handler(workspace),
         "prepare": preparation.build_handler(workspace),
         "graph": graph_handler,
-        "extract": extract.build_handler(workspace),
+        "extract": extract.build_handler(workspace, feedback.build_versions(db)),
         # The act graph depends on the extractor labeling the individual messages.
         "act_graph": graph_handler,
         "verify": verify.build_handler(workspace),
@@ -58,4 +68,5 @@ def routers(db: PostgresConnections, settings: Settings) -> list[APIRouter]:
         verify.build_router(workspace, db),
         research.build_router(workspace, db),
         assembly.build_router(workspace, db),
+        feedback.build_router(workspace, db),
     ]

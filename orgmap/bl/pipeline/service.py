@@ -8,7 +8,12 @@ from orgmap.bl.pipeline.traces import Traces as Traces
 from orgmap.bl.pipeline.traces import TraceUnavailable as TraceUnavailable
 from orgmap.dal.interfaces.queue import RunStore, WorkerQueue
 from orgmap.shared.constants import QueueDefaults as policy
-from orgmap.shared.errors import JobConflictError, RunNotFoundError, UnknownStageError
+from orgmap.shared.errors import (
+    DatabaseRoutingError,
+    JobConflictError,
+    RunNotFoundError,
+    UnknownStageError,
+)
 from orgmap.shared.models.jobs import (
     CreatedRun,
     Enqueued,
@@ -20,6 +25,7 @@ from orgmap.shared.models.jobs import (
     RunStatus,
 )
 from orgmap.shared.models.scope import OrganizationScope, RunScope
+from orgmap.shared.types import Environment
 
 
 class PipelineService:
@@ -40,9 +46,21 @@ class PipelineService:
     def require_active(self, scope: OrganizationScope) -> None:
         self._runs.check_route(scope)
 
-    def label(self, scope: OrganizationScope) -> OrganizationLabel:
+    def organizations(self) -> list[OrganizationLabel]:
+        return self._runs.organizations(None)
+
+    def resolve_name(self, name: str, env: Environment) -> OrganizationScope:
+        """Display names are not unique. Never guess which database should receive a run."""
+        matches = self._runs.organizations(name)
+        if not matches:
+            raise DatabaseRoutingError("Unknown or inactive organization")
+        if len(matches) > 1:
+            raise JobConflictError(
+                "Multiple active organizations share this name. Use the ID route."
+            )
+        scope = OrganizationScope(organization_id=matches[0].organization_id, env=env)
         self.require_active(scope)
-        return self._runs.label(scope)
+        return scope
 
     def history(
         self,

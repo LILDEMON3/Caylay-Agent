@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException
 
 from orgmap.bl.assembly.service import InvalidCorrection, ResultMissing, Results, StaleSnapshot
-from orgmap.presentation.api.auth import RunDep
+from orgmap.presentation.api.scope import RunDep
 from orgmap.shared.models.extraction import Catalog
 from orgmap.shared.models.results import Card, Correction, Flag, Snapshot, Tree
 

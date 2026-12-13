@@ -1,11 +1,11 @@
-"""Tier: Presentation · Read only the workspace for the authenticated run."""
+"""Tier: Presentation · Read only the workspace for the selected run."""
 
 from typing import Annotated
 
 from fastapi import APIRouter, Header, HTTPException, Query
 
 from orgmap.bl.ingestion import service
-from orgmap.presentation.api.auth import PipelineDep, RunDep
+from orgmap.presentation.api.scope import PipelineDep, RunDep
 from orgmap.shared import ingestion_constants as defaults
 from orgmap.shared.constants import QueueDefaults
 from orgmap.shared.errors import ConfigurationError

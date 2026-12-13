@@ -3,7 +3,7 @@
 from fastapi import APIRouter
 
 from orgmap.bl.verification.service import Verification
-from orgmap.presentation.api.auth import RunDep
+from orgmap.presentation.api.scope import RunDep
 
 
 def metrics_router(service: Verification) -> APIRouter:

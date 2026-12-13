@@ -1,2 +1,2 @@
 Tier: Deployment configuration · Reviewed, non-secret settings  
-May import: nothing. The API loads reviewed key digests on startup.
+May import: nothing. Access to the HTTP service is controlled by the deployment.

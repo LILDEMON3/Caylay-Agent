@@ -72,14 +72,11 @@ class PostgresRuns:
         with self._db.organization(scope):
             pass
 
-    def label(self, scope: OrganizationScope) -> OrganizationLabel:
-        params = {
-            "organization_id": scope.organization_id,
-            "status": OrganizationStatus.ACTIVE.value,
-        }
+    def organizations(self, name: str | None) -> list[OrganizationLabel]:
+        params = {"name": name, "status": OrganizationStatus.ACTIVE.value}
         with self._db.registry() as conn:
-            row = conn.execute(statement(sql.ACTIVE_ROUTE), params).mappings().one()
-            return OrganizationLabel.model_validate(row)
+            rows = conn.execute(statement(sql.ORGANIZATION_LABELS), params).mappings()
+            return [OrganizationLabel.model_validate(row) for row in rows]
 
     def history(
         self,

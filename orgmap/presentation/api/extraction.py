@@ -3,7 +3,7 @@
 from fastapi import APIRouter
 
 from orgmap.bl.extraction.service import Usage
-from orgmap.presentation.api.auth import RunDep
+from orgmap.presentation.api.scope import RunDep
 
 
 def usage_router(service: Usage) -> APIRouter:

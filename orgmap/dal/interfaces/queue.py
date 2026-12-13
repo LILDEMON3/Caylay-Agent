@@ -47,7 +47,7 @@ class QueueStore[Job: BaseModel, Lease: BaseModel](Protocol):
 class RunStore(Protocol):
     """Run creation and its initial job must commit or roll back together."""
 
-    def label(self, scope: OrganizationScope) -> OrganizationLabel: ...
+    def organizations(self, name: str | None) -> list[OrganizationLabel]: ...
 
     def history(
         self,

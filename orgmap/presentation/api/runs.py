@@ -5,8 +5,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException, Query, Response, status
 
-from orgmap.presentation.api.auth import KeyScopeDep, OrganizationDep, PipelineDep, RunDep
-from orgmap.shared.constants import TEST_SCHEMA, ApiDefaults, QueueDefaults
+from orgmap.presentation.api.scope import EnvironmentDep, OrganizationDep, PipelineDep, RunDep
+from orgmap.shared.constants import ApiDefaults, QueueDefaults
 from orgmap.shared.models.jobs import (
     CreatedRun,
     Enqueued,
@@ -16,7 +16,6 @@ from orgmap.shared.models.jobs import (
     RunPage,
     RunStatus,
 )
-from orgmap.shared.types import Environment
 
 router = APIRouter()
 
@@ -29,14 +28,10 @@ def health(pipeline: PipelineDep) -> dict[str, str]:
     return {"status": "ok", "registry": "ok"}
 
 
-@router.get("/organization")
-def current_organization(
-    scope: KeyScopeDep, pipeline: PipelineDep, env: Environment = TEST_SCHEMA
-) -> OrganizationLabel:
-    """Return only the label belonging to this credential."""
-    if scope.env != env:
-        raise HTTPException(403, "Scope denied")
-    return pipeline.label(scope)
+@router.get("/organizations")
+def organizations(pipeline: PipelineDep, env: EnvironmentDep) -> list[OrganizationLabel]:
+    """List active routing labels only. Both environments share the registry."""
+    return pipeline.organizations()
 
 
 @router.get("/{organization_id}/runs")
@@ -52,11 +47,7 @@ def history(
 
 
 @router.get("/jobs/{job_id}")
-def job(
-    job_id: UUID, scope: KeyScopeDep, pipeline: PipelineDep, env: Environment | None = None
-) -> JobStatus:
-    if env is not None and scope.env != env:
-        raise HTTPException(403, "Scope denied")
+def job(job_id: UUID, scope: OrganizationDep, pipeline: PipelineDep) -> JobStatus:
     record = pipeline.job(scope, job_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Job not found")

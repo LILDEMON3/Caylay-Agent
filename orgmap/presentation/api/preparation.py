@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query
 
 from orgmap.bl.preparation.service import PreparationService
-from orgmap.presentation.api.auth import RunDep
+from orgmap.presentation.api.scope import RunDep
 from orgmap.shared import preparation_constants as defaults
 from orgmap.shared.errors import ConfigurationError
 from orgmap.shared.models.preparation import Metadata, PairPage, PairRequest, QueueEntry, Rendered

@@ -1,4 +1,4 @@
-"""Tier: Presentation · Bind reviewer identity to the authenticated client key."""
+"""Tier: Presentation · Bind reviewer identity to the upstream reviewer identity."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException
 
 from orgmap.bl.feedback.service import Feedback, ReviewError, VersionService
-from orgmap.presentation.api.auth import ClientDep, OrganizationDep, RunDep
+from orgmap.presentation.api.scope import ClientDep, OrganizationDep, RunDep
 from orgmap.shared.models.extraction import Catalog, CatalogOption
 from orgmap.shared.models.feedback import (
     Agreement,

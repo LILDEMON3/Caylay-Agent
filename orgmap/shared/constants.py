@@ -129,9 +129,9 @@ class ApiDefaults:
     RUN_PAGE: Final = 30
     MAX_RUN_PAGE: Final = 100
     PREFIX: Final = "/api/v1"
-    KEY_HEADER: Final = "X-API-Key"
-    KEYS_FILE: Final = "config/api_keys.toml"
-    DIGEST_PATTERN: Final = "^[a-f0-9]{64}$"
+    ACTOR_HEADER: Final = "X-Forwarded-User"
+    ANONYMOUS: Final = "anonymous"
+    MAX_ACTOR_LENGTH: Final = 256
     TITLE: Final = "Cornucopia"
 
 

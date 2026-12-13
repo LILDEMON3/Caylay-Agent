@@ -12,11 +12,10 @@ from orgmap.app.stages import handlers, routers
 from orgmap.app.tracing import get_tracer
 from orgmap.bl.pipeline.service import Traces
 from orgmap.dal.gateways.opik.exporter import OpikExporter
-from orgmap.presentation.api.auth import organization
 from orgmap.presentation.api.errors import configure_errors
 from orgmap.presentation.api.runs import router
+from orgmap.presentation.api.scope import organization
 from orgmap.presentation.api.traces import router as trace_router
-from orgmap.shared.auth import ApiKeys
 from orgmap.shared.config import load_settings
 from orgmap.shared.constants import ApiDefaults
 from orgmap.shared.logging import configure_logging
@@ -25,7 +24,6 @@ from orgmap.shared.logging import configure_logging
 def create_app() -> FastAPI:
     settings = load_settings()
     configure_logging(settings.log_level, allow_transcripts=settings.log_transcripts)
-    keys = ApiKeys(settings.api_keys_file)
     with ExitStack() as startup:
         db = startup.enter_context(open_runtime_databases(settings))
 
@@ -35,7 +33,7 @@ def create_app() -> FastAPI:
                 yield
 
         app = FastAPI(title=ApiDefaults.TITLE, lifespan=lifetime)
-        app.state.keys = keys
+        app.state.api_env = settings.api_env
         app.state.tracer = get_tracer(settings)
         app.state.pipeline = pipeline_service(db, settings, handlers(db, settings))
         configure_errors(app, (SQLAlchemyError,))

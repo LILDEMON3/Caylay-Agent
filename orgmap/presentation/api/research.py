@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from orgmap.bl.research.service import ResearchError, ResearchService
 from orgmap.shared.models.research import Data, Result
 
-from .auth import ClientDep, RunDep
+from .scope import ClientDep, RunDep
 
 
 def router(service: ResearchService) -> APIRouter:

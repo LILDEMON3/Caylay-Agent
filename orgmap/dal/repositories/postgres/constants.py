@@ -18,6 +18,7 @@ WRITE_EDGES: Final = SQL_DIR / "write_edges.sql"
 READ_EDGES: Final = SQL_DIR / "read_edges.sql"
 COUNT_EDGES: Final = SQL_DIR / "count_edges.sql"
 
+ORGANIZATION_LABELS: Final = SQL_DIR / "organization_labels.sql"
 ACTIVE_ORGS: Final = SQL_DIR / "active_orgs.sql"
 CREATE_RUN: Final = SQL_DIR / "create_run.sql"
 ENQUEUE: Final = SQL_DIR / "enqueue.sql"

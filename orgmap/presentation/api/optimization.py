@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException
 
 from orgmap.bl.feedback.service import ReviewError
 from orgmap.bl.optimization.service import Trials
-from orgmap.presentation.api.auth import OrganizationDep, PipelineDep
+from orgmap.presentation.api.scope import OrganizationDep, PipelineDep
 from orgmap.shared.models.optimization import Optimization, Optimize, Submitted
 
 

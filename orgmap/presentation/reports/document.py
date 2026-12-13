@@ -81,20 +81,21 @@ def table_row(row: Person, rows: dict[str, Person], organization: str) -> str:
 
 def report(scope: RunScope, snapshot: Snapshot) -> Iterator[str]:
     rows = people(snapshot)
-    org = escape(scope.organization_id)
+    organization = snapshot.inputs.organization_name or scope.organization_id
+    org = escape(organization)
     yield f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{org} · Organization report</title><style>{STYLE}</style></head>
     <body><header><b>CORNUCOPIA / {scope.env.upper()}</b>
     <h1>{org} · Organization report</h1>
-    <small>Run {scope.run_id} · Revision {snapshot.tree.snapshot_id}</small></header>"""
+    <small>Organization {escape(scope.organization_id)} · Run {scope.run_id} · Revision {snapshot.tree.snapshot_id}</small></header>"""
     if snapshot.inputs.chart is None:
         yield "<p>Historical revision. This chart predates orchestrator review. Original account IDs and source times may be unavailable.</p>"
     yield f"""<h2><span>01</span> People and evidence · {len(rows)}</h2>
     <section><table><thead><tr><th>ID</th><th>Name</th><th>Function and organization</th>
     <th>Organization relation</th><th>Manager</th><th>Quotes and inference</th></tr></thead><tbody>"""
     for group in batched(rows.values(), ROW_BATCH):
-        yield "".join(table_row(row, rows, scope.organization_id) for row in group)
+        yield "".join(table_row(row, rows, organization) for row in group)
     yield """</tbody></table></section><h2><span>02</span> Organization chart</h2>
     <p>Each line connects a manager to a direct report below. A person without a line above has no confirmed manager in this revision.</p><section>"""
     yield graph(rows)

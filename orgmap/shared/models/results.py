@@ -82,6 +82,7 @@ class ChartPlan(ChartBatch):
 
 class AssemblyInput(BaseModel):
     # Defaults preserve the ability to open snapshots published before source enrichment.
+    organization_name: str | None = None
     chart: ChartPlan | None = None
     accounts: dict[str, str] = {}
     partial_people: set[str] = set()

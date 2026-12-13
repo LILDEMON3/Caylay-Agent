@@ -144,5 +144,6 @@ class Assembly:
                 break
             structlog.get_logger().info("assembly.conflict_review", attempt=1)
             self.review(scope, payload)
+        result.inputs.organization_name = self.store.organization_name(scope)
         if not self.store.publish(scope, expected, result):
             raise StaleSnapshot

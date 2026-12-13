@@ -13,6 +13,14 @@ class PostgresResults:
     def __init__(self, db: PostgresConnections) -> None:
         self.db = db
 
+    def organization_name(self, scope: RunScope) -> str:
+        with self.db.registry() as conn:
+            result = conn.execute(
+                statement(POSTGRES / "results" / "organization_name.sql"),
+                {"organization_id": scope.organization_id},
+            )
+            return str(result.scalar_one())
+
     def load(self, scope: RunScope, snapshot_id: UUID | None = None) -> Snapshot | None:
         with self.db.organization(scope) as conn:
             params = {"run_id": scope.run_id, "snapshot_id": snapshot_id}

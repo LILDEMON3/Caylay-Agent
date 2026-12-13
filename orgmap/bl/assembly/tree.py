@@ -144,6 +144,10 @@ def assemble(scope: RunScope, inputs: AssemblyInput, policy: Policy) -> Snapshot
         for question in card.unresolved:
             flags.append(Flag(person_id=card.person_id, question=question, reason="unresolved"))
     check(tree, flags, policy)
+    # Contact discovery can span many more accounts than the final research population.
+    inputs.accounts = {a: p for a, p in inputs.accounts.items() if p in cards}
+    inputs.partial_people.intersection_update(cards)
+    inputs.shadows.intersection_update(cards)
     return Snapshot(
         inputs=inputs, tree=tree, cards=cards, flags=flags, method_params=policy.model_dump()
     )

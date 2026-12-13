@@ -100,6 +100,7 @@ class QueueDefaults:
     """Bound polling, lease and retry policy for background jobs."""
 
     PIPELINE: Final = "pipeline"
+    SOURCES_KEY: Final = "_initial_sources"
     STAGES_KEY: Final = "_pipeline_stages"
     MANUAL_STAGES: Final = frozenset({"optimize"})
     RENEWALS_PER_LEASE: Final = 3

@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 
 from orgmap.shared.errors import (
     DatabaseRoutingError,
+    InvalidSubmission,
     JobConflictError,
     RunNotFoundError,
     UnknownStageError,
@@ -31,6 +32,8 @@ def configure_errors(app: FastAPI, storage_errors: tuple[type[Exception], ...]) 
             return await call_next(request)
         except (RunNotFoundError, UnknownStageError) as exc:
             return JSONResponse({"detail": type(exc).__name__}, status_code=404)
+        except InvalidSubmission as exc:
+            return JSONResponse({"detail": str(exc)}, status_code=422)
         except JobConflictError as exc:
             return JSONResponse({"detail": str(exc)}, status_code=409)
         except DatabaseRoutingError:

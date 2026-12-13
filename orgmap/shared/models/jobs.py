@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from orgmap.shared.constants import NON_WHITESPACE, QueueDefaults
+from orgmap.shared.models.ingestion import Source
 from orgmap.shared.models.scope import RunScope
 
 
@@ -25,6 +26,17 @@ class NewRun(BaseModel):
         return params
 
 
+class RunSubmission(NewRun):
+    """Source references travel with the initial job so retries can rebind them."""
+
+    sources: list[Source] = Field(default_factory=list)
+
+
+class NamedSubmission(RunSubmission):
+    organization_name: str = Field(pattern=NON_WHITESPACE)
+    sources: list[Source] = Field(min_length=1)
+
+
 class JobRequest(BaseModel):
     kind: str = Field(pattern=NON_WHITESPACE)
     work_key: str = Field(min_length=1, max_length=QueueDefaults.MAX_WORK_KEY)
@@ -35,6 +47,10 @@ class JobRequest(BaseModel):
 class CreatedRun(BaseModel):
     run_id: UUID
     job_id: UUID | None
+
+
+class StartedRun(RunScope):
+    job_id: UUID
 
 
 class Enqueued(BaseModel):

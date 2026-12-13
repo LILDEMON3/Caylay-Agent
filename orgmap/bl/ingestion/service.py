@@ -2,6 +2,8 @@
 
 from collections.abc import Callable
 
+from pydantic import ValidationError
+
 from orgmap.bl.ingestion.sync import FetchPolicy, collect, transcribe
 from orgmap.dal.interfaces.ingestion import (
     CommunicationReader,
@@ -10,6 +12,8 @@ from orgmap.dal.interfaces.ingestion import (
     TranscriptNormaliser,
     TranscriptReader,
 )
+from orgmap.shared.constants import QueueDefaults
+from orgmap.shared.errors import ConfigurationError, InvalidSubmission
 from orgmap.shared.models.ingestion import (
     Account,
     Batch,
@@ -20,6 +24,7 @@ from orgmap.shared.models.ingestion import (
     Source,
     SyncPlan,
 )
+from orgmap.shared.models.jobs import RunSubmission
 from orgmap.shared.models.scope import RunScope
 from orgmap.shared.registry import Registry
 
@@ -42,9 +47,38 @@ class IngestionService:
         self.policies = policies
         self._readers = {"communication": communications.resolve, "transcript": transcripts.resolve}
 
-    def add_source(self, scope: RunScope, source: Source) -> Source:
+    def validate_submission(self, request: RunSubmission) -> None:
+        """Check the same adapter registry the worker uses without opening private resources."""
+        if not request.sources:
+            raise InvalidSubmission(
+                "Provide sources to start a run, or use the ID route with defer=true"
+            )
+        kinds = {s.kind for s in request.sources}
+        ids = {s.source_id for s in request.sources}
+        if len(kinds) != len(request.sources) or len(ids) != len(request.sources):
+            raise InvalidSubmission("Provide unique source IDs and one binding per kind")
+        try:
+            plan = SyncPlan.model_validate(dict(request.params, seeds=request.seeds))
+            if plan.round:
+                raise InvalidSubmission("Only research can request expansion rounds")
+            fetch = self.policies.resolve(plan.fetch_policy)().enabled()
+            if "communication" not in kinds or (fetch and "transcript" not in kinds):
+                raise InvalidSubmission(
+                    "A communication source and, for full ingestion, a transcript source are required"
+                )
+            for source in request.sources:
+                self._validate_source(source)
+        except ConfigurationError as exc:
+            raise InvalidSubmission(str(exc)) from exc
+        except ValidationError as exc:
+            raise InvalidSubmission("Invalid ingestion parameters") from exc
+
+    def _validate_source(self, source: Source) -> None:
         self._readers[source.kind](source.adapter)
         self.normalisers.resolve(source.normaliser)
+
+    def add_source(self, scope: RunScope, source: Source) -> Source:
+        self._validate_source(source)
         self.store(scope).add_source(source)
         return source
 
@@ -67,6 +101,9 @@ class IngestionService:
         return self.store(scope).messages(msg_id, radius)
 
     def sync(self, scope: RunScope, payload: dict) -> None:
+        # The run-local source insert accepts exact replays after a crash.
+        for binding in payload.get(QueueDefaults.SOURCES_KEY, []):
+            self.add_source(scope, Source.model_validate(binding))
         plan = SyncPlan.model_validate(payload)
         store = self.store(scope)
         sources = {source.kind: source for source in store.sources()}

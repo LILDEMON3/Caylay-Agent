@@ -21,6 +21,10 @@ class RunNotFoundError(Exception):
     """The requested run does not exist in the selected environment."""
 
 
+class InvalidSubmission(Exception):
+    """A run cannot start with the supplied sources and parameters."""
+
+
 class JobConflictError(Exception):
     """A duplicate work key or active stage prevents a second schedule."""
 

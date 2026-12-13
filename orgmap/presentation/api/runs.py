@@ -11,10 +11,12 @@ from orgmap.shared.models.jobs import (
     CreatedRun,
     Enqueued,
     JobStatus,
-    NewRun,
+    NamedSubmission,
     OrganizationLabel,
     RunPage,
     RunStatus,
+    RunSubmission,
+    StartedRun,
 )
 
 router = APIRouter()
@@ -54,17 +56,27 @@ def job(job_id: UUID, scope: OrganizationDep, pipeline: PipelineDep) -> JobStatu
     return record
 
 
+@router.post("/runs", status_code=status.HTTP_202_ACCEPTED)
+def start_named_run(
+    request: NamedSubmission, env: EnvironmentDep, pipeline: PipelineDep
+) -> StartedRun:
+    """Queue one run in the requested environment using the exact registered display name."""
+    scope = pipeline.resolve_name(request.organization_name, env)
+    result = pipeline.create(scope, request)
+    return StartedRun(**scope.model_dump(), **result.model_dump())
+
+
 @router.post(
     "/{organization_id}/runs",
     status_code=status.HTTP_202_ACCEPTED,
     responses={201: {"model": CreatedRun, "description": "Created without scheduling"}},
 )
 def create_run(
-    request: NewRun,
+    request: RunSubmission,
     scope: OrganizationDep,
     pipeline: PipelineDep,
     response: Response,
-    defer: bool = True,
+    defer: bool = False,
 ) -> CreatedRun:
     if defer:
         response.status_code = status.HTTP_201_CREATED

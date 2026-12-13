@@ -10,6 +10,7 @@ from orgmap.dal.interfaces.queue import RunStore, WorkerQueue
 from orgmap.shared.constants import QueueDefaults as policy
 from orgmap.shared.errors import (
     DatabaseRoutingError,
+    InvalidSubmission,
     JobConflictError,
     RunNotFoundError,
     UnknownStageError,
@@ -19,10 +20,10 @@ from orgmap.shared.models.jobs import (
     Enqueued,
     JobRequest,
     JobStatus,
-    NewRun,
     OrganizationLabel,
     RunPage,
     RunStatus,
+    RunSubmission,
 )
 from orgmap.shared.models.scope import OrganizationScope, RunScope
 from orgmap.shared.types import Environment
@@ -35,8 +36,10 @@ class PipelineService:
         queue: WorkerQueue,
         stages: Iterable[str],
         max_attempts: int,
+        validate_submission: Callable[[RunSubmission], None],
         active_versions: Callable[[OrganizationScope], dict[str, str]],
     ) -> None:
+        self._validate_submission = validate_submission
         self._active_versions = active_versions
         self._runs = runs
         self._queue = queue
@@ -78,16 +81,24 @@ class PipelineService:
     def health(self) -> bool:
         return self._runs.health()
 
-    def create(self, scope: OrganizationScope, request: NewRun, defer: bool = False) -> CreatedRun:
+    def create(
+        self, scope: OrganizationScope, request: RunSubmission, defer: bool = False
+    ) -> CreatedRun:
         """A deferred run reserves its ID for attaching sources before the first job."""
         run = RunScope(**scope.model_dump(), run_id=uuid4())
         _check_payload(request.params)
+        if defer and request.sources:
+            raise InvalidSubmission("Use immediate submission for inline source bindings")
+        if not defer:
+            self._validate_submission(request)
         if any("/" in key or key == "research_hash" for key in request.versions):
             raise JobConflictError("Version pins are managed by the server")
         request = request.model_copy(
             update={"versions": request.versions | self._active_versions(scope)}
         )
         job = None if defer else self._request(policy.PIPELINE, {}, None)
+        if job is not None:
+            job.payload[policy.SOURCES_KEY] = [s.model_dump(mode="json") for s in request.sources]
         job_id = self._runs.create(run, request, job)
         return CreatedRun(run_id=run.run_id, job_id=job_id)
 
@@ -125,5 +136,7 @@ class PipelineService:
 
 
 def _check_payload(payload: dict[str, Any]) -> None:
-    if policy.STAGES_KEY in payload or "seeds" in payload:
-        raise JobConflictError("Stage options cannot override seeds or pipeline order")
+    if {policy.STAGES_KEY, policy.SOURCES_KEY, "seeds"} & payload.keys():
+        raise JobConflictError(
+            "Stage options cannot override seeds, source bindings or pipeline order"
+        )

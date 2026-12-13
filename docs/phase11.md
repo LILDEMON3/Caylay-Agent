@@ -84,19 +84,19 @@ record can outlive its job. Inspect job leases before starting a new trial.
 ## Manual checkpoint
 
 Configure extractor, researcher and checker endpoints, migrate both schemas
-and ensure a version is active in each. Use two independent test keys for
-the paired sample. ORG is the URL through /api/v1/$ORG_ID, AUTH a complete
-test authentication header and API the URL through /api/v1. Choose an idle
+and ensure a version is active in each. Use two distinct gateway reviewer identities for
+the paired sample. ORG is the URL through /api/v1/$ORG_ID and API is the
+URL through /api/v1. Choose an idle
 rated run and an actual component name from /versions.
 
 ```sh
-curl -f -H "$AUTH" "$ORG/agreement"
-curl -f -H "$AUTH" "$ORG/versions"
-curl -f -H "$AUTH" "$ORG/optimize" -H 'Content-Type: application/json' \
+curl -f "$ORG/agreement"
+curl -f "$ORG/versions"
+curl -f "$ORG/optimize" -H 'Content-Type: application/json' \
   -d "{\"run_id\":\"$RUN_ID\",\"kind\":\"prompt\",\"name\":\"extractor\",\"max_calls\":100,\"seconds\":3600}"
-curl -f -H "$AUTH" "$API/jobs/$JOB_ID"
-curl -f -H "$AUTH" "$ORG/optimize/$OPT_ID"
-curl -f -H "$AUTH" "$ORG/versions"
+curl -f "$API/jobs/$JOB_ID?organization_id=$ORG_ID&env=test"
+curl -f "$ORG/optimize/$OPT_ID"
+curl -f "$ORG/versions"
 ```
 
 The POST returns 202 and both IDs. Optional additional_runs is an array of

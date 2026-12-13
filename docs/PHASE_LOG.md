@@ -212,3 +212,15 @@ Start the API and follow the [local demo and deployment guide](phase12.md).
 Type checking, architecture checks, clean UI builds, empty-schema SQL and
 local connectivity passed. Live organization review, Opik and GSLB checks
 require configured infrastructure and real runs.
+
+## 2026-12-13 · Keyless HTTP and console follow-up
+
+The [HTTP guide](API.md) covers immediate submission by organization name
+or ID and the explicit deferred workflow. The console lists active
+organizations and can submit a run. Deployment access replaces client
+keys. See [OpenShift cleanup](CONFIG.md#external-postgresql-and-openshift-cleanup)
+for external registry, organization database and volume requirements.
+
+The local registry returned an empty list in both environments. The pinned
+production API rejected a test request. The UI compiled and the API exposed
+45 paths. No real organization or input data was available for a live job.

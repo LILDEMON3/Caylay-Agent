@@ -21,18 +21,18 @@
 
 ## Manual check
 
-Supply a real creation request in `$RUN_FILE` containing a nonempty `seeds` list and optional `params`. The key defaults to its test environment only when registered for test. Set API, ORG and KEY first. Use the returned run identifier as RUN and complete the [Phase 1 import](phase1.md) before preparing.
+Supply a real creation request in `$RUN_FILE` containing a nonempty `seeds` list and optional `params`. Use the test deployment. Set API and ORG first. Use the returned run identifier as RUN and complete the [Phase 1 import](phase1.md) before preparing.
 
 ```sh
-curl -fsS -H "X-API-Key: $KEY" -H 'Content-Type: application/json' \
+curl -fsS -H 'Content-Type: application/json' \
   --data-binary "@$RUN_FILE" "$API/api/v1/$ORG/runs?defer=true"
 BASE="$API/api/v1/$ORG/runs/$RUN"
-curl -fsS -X POST -H "X-API-Key: $KEY" "$BASE/stages/prepare"
-curl -fsS -H "X-API-Key: $KEY" "$API/api/v1/jobs/$JOB_ID"
-curl -fsS -H "X-API-Key: $KEY" "$BASE/extraction-queue?offset=0&limit=50"
-curl -fsS -H "X-API-Key: $KEY" "$BASE/conversation-meta/$CONVERSATION_ID"
-curl -fsS -H "X-API-Key: $KEY" "$BASE/rendered/$CONVERSATION_ID"
-curl -fsSG -H "X-API-Key: $KEY" --data-urlencode "account_a=$A" \
+curl -fsS -X POST "$BASE/stages/prepare"
+curl -fsS "$API/api/v1/jobs/$JOB_ID?organization_id=$ORG&env=test"
+curl -fsS "$BASE/extraction-queue?offset=0&limit=50"
+curl -fsS "$BASE/conversation-meta/$CONVERSATION_ID"
+curl -fsS "$BASE/rendered/$CONVERSATION_ID"
+curl -fsSG --data-urlencode "account_a=$A" \
   --data-urlencode "account_b=$B" --data 'offset=0&token_cap=8192' "$BASE/pair-timeline"
 ```
 

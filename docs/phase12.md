@@ -1,6 +1,6 @@
 # Phase 12 · Cornucopia Console
 
-![Cornucopia showing the test environment before connecting an organization](images/cornucopia.png)
+![Cornucopia showing the test environment before selecting an organization](images/cornucopia.png)
 
 [Mobile view](images/cornucopia-mobile.png) · [Source](../orgmap/presentation/web) · [API](API.md)
 
@@ -45,9 +45,9 @@ Use separate origins and HTTPS routes for the two consoles. Each server
 rejects a conflicting environment query before forwarding a request. It
 streams responses, sends no cookies upstream and never follows redirects.
 Use the final origin and install any internal CA via `NODE_EXTRA_CA_CERTS`.
-The browser sees the environment and backend host. It never gets a
-deployment credential. API keys stay in tab memory and are passed in
-`X-API-Key`. Reloading clears all connected organizations.
+The browser sees the environment and backend host. Restrict both the console and
+the API to your authorized infrastructure. See [HTTP access](CONFIG.md#http-access)
+for identity forwarding and deployment pinning.
 
 For OpenShift, build the UI image from the web directory.
 
@@ -65,11 +65,10 @@ existing PostgreSQL and worker deployment stays independent.
 
 ## Manual reviewer walkthrough
 
-1. Register an existing organization using the [operator CLI](ORGANIZATIONS.md)
-   and configure a valid key digest as described in [the API guide](API.md).
-   Click **Connect organization** and enter that organization's key. The API
-   returns its ID and name. Add another through the sidebar selector.
-   Switching clears the selected run and cancels outstanding reads.
+1. Register and activate an existing organization with the [operator CLI](ORGANIZATIONS.md).
+   Choose **Select organization** and search by name or ID. Switching clears
+   the selected run. **New run** accepts real seed IDs and two worker source
+   references. Check the target environment before starting a pipeline.
 2. Search by the start of a run UUID or filter by status. The list returns
    30 summaries per page. The last row's ID anchors the next page so a new
    run arriving above it does not shift the page.
@@ -107,9 +106,9 @@ existing PostgreSQL and worker deployment stays independent.
 
 ## Implementation and verification
 
-The UI uses only HTTP. Organization access comes from each API key.
-The scope check in the API and the environment check in the UI process
-are independent. PostgreSQL supplies run summaries and published revisions.
+The UI uses only HTTP. Infrastructure controls access to both services.
+The UI proxy pins the environment. Set `ORGMAP_API_ENV` on each API
+deployment to enforce the same boundary for direct clients. PostgreSQL supplies run summaries and published revisions.
 DuckDB supplies temporary observations at assembly time and read-only
 board and expansion queries. There is no new schema migration.
 
@@ -120,8 +119,8 @@ and returns timing, usage and cost without provider inputs and outputs.
 Missing pricing or usage stays unavailable. A disabled reader returns 503.
 
 The local checks covered reproducible installation and compilation,
-desktop and mobile layout, API health, missing-key handling, environment
+desktop and mobile layout, API health, keyless organization listing, environment
 isolation, and SQL against empty PostgreSQL and DuckDB schemas. The local
-registry had no organizations. No sample data was loaded. Authenticated
+registry had no organizations. No sample data was loaded. Real run
 review, live Opik, production routing and the separate image build still
 need verification in a provisioned environment.

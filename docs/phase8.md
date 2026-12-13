@@ -48,16 +48,16 @@ Agent token counts are booked after a model response. Concurrent responses can c
 Start with the same environment variables used for [the research tool demo](phase7.md). The run must already have completed entity resolution. Pass the original run window and ingestion settings when scheduling a separate research job. The stage can make real model and communication API calls.
 
 ```sh
-curl -fsS -H "X-API-Key: $KEY" "$RUN/stages/research" --json "$RESEARCH_PARAMS"
-curl -fsS -H "X-API-Key: $KEY" "$RUN"
-curl -fsS -H "X-API-Key: $KEY" "$RUN/findings"
-curl -fsS -H "X-API-Key: $KEY" "$RUN/findings?kind=approval"
+curl -fsS "$RUN/stages/research" --json "$RESEARCH_PARAMS"
+curl -fsS "$RUN"
+curl -fsS "$RUN/findings"
+curl -fsS "$RUN/findings?kind=approval"
 ```
 
 Expect HTTP 202 and a job ID, followed by progress or a pause. Review the requested actions. To resume, add `research_thread` copied verbatim from the relevant finding and `research_decision` set to `approve` or `reject` to the same stage parameters. Submit with a fresh idempotency key if using explicit keys.
 
 ```sh
-curl -fsS -H "X-API-Key: $KEY" "$RUN/stages/research" --json "$REVIEWED_PARAMS"
+curl -fsS "$RUN/stages/research" --json "$REVIEWED_PARAMS"
 ```
 
 Look for unresolved questions and checker flags before assembly. Diagnose failed agents with the current run's Opik spans, findings, `agent_tool_calls`, `llm_calls` and `expansion_rounds`. Reinvoking with the same pinned configuration must preserve the fingerprint. An integration run with real transcripts, provider compatibility, checkpoint recovery across legs and MCP access are still operator checks.

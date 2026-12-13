@@ -47,56 +47,35 @@ own terminal after `uv sync --locked`.
 .venv/bin/python -m orgmap.app.worker
 ```
 
-## Enroll a client
+## Deployment access
 
-`ORGMAP_API_KEYS_FILE` defaults to `config/api_keys.toml`. The shipped file denies
-all client access. Replace the empty list with one `[[api_keys]]` section per
-high-entropy client key. Each section requires the lowercase SHA-256 hexadecimal
-`digest` of the exact key bytes, `organization_id` and `env` (`test` or `prod`).
-Optional fields are `expires_at` (timezone-aware TOML datetime) and `revoked`
-(boolean). Duplicate digests fail startup. Use a second key for the other
-environment. To calculate a digest locally without placing a key in command
-arguments, run the following.
-
-```sh
-python3 -c 'import getpass, hashlib; print(hashlib.sha256(getpass.getpass().encode()).hexdigest())'
-```
-
-The policy is read at startup. Redeploy both legs on rotation or revocation.
-Rebuild if using the image's bundled policy. A read-only mount at the
-configured path lets operators update it independently of the image. Never
-commit the original key or supply it in a query string, run parameter or job
-payload. A missing, revoked or expired key gives 401. An organization or
-environment mismatch gives 403.
+The infrastructure controls access to the API and the UI proxy. See
+[environment selection](CONFIG.md#http-access) and the
+[one-request run submission](API.md#start-a-run-by-name). The manual
+sequence below keeps the explicit deferred workflow for operators.
 
 ## Manual run using your own data
 
 Set `ORG_ID` to the URL-safe ID of an active organization. Set `RUN_FILE` to
 a private JSON file with a nonempty `seeds` array of real account IDs as
 strings and optional `params` and `versions` objects. Keep credentials out of all
-three fields. Read the key into a shell variable without echoing it. These Bash
-commands send the header over standard input.
+three fields.
 
 ```bash
 BASE=http://127.0.0.1:3010/api/v1
-read -rsp 'Client key ' API_KEY
-printf '\n'
-orgmap_request() {
-  printf 'X-API-Key: %s\n' "$API_KEY" | curl -fsS --header @- "$@"
-}
-orgmap_request -H 'Content-Type: application/json' --data-binary "@$RUN_FILE" \
+curl -fsS -H 'Content-Type: application/json' --data-binary "@$RUN_FILE" \
   "$BASE/$ORG_ID/runs?env=test&defer=true"
 ```
 
 Expect HTTP 201 with a new `run_id` and null `job_id`. Set `RUN_ID` from that
 response. Configure required sources before running data stages. To schedule
-the full pipeline during creation, use `defer=false` instead. It returns 202
+the full pipeline during creation, include `sources` and omit `defer`. It returns 202
 and both identifiers. A deferred run remains queued without a job until a
 stage is explicitly submitted.
 
 ```bash
 WORK_KEY=$(python3 -c 'import uuid; print(uuid.uuid4())')
-orgmap_request -X POST -H "Idempotency-Key: $WORK_KEY" \
+curl -fsS -X POST -H "Idempotency-Key: $WORK_KEY" \
   "$BASE/$ORG_ID/runs/$RUN_ID/stages/pipeline?env=test"
 ```
 
@@ -107,12 +86,11 @@ The integrated pipeline runs the installed stages in registration order and
 excludes manual optimization. A full run with live providers can incur costs.
 
 ```bash
-orgmap_request "$BASE/jobs/$JOB_ID"
-orgmap_request "$BASE/$ORG_ID/runs/$RUN_ID?env=test"
-unset API_KEY
+curl -fsS "$BASE/jobs/$JOB_ID?organization_id=$ORG_ID&env=test"
+curl -fsS "$BASE/$ORG_ID/runs/$RUN_ID?env=test"
 ```
 
-The job lookup uses the key's organization and environment. The run lookup
+The job lookup uses the explicit organization ID and environment. The run lookup
 includes original seeds, parameters, pinned version values, job statuses and
 stage progress. Successful jobs show `succeeded` and a terminal run shows
 `completed`. Failures expose a short error class. The API never returns the

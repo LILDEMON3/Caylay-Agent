@@ -82,13 +82,26 @@ different database. Changing configuration does not migrate existing data.
 These declarations describe the adapter targets. Live connections, permissions
 and volume access still need verification when the adapters are implemented.
 
-## API client keys
+## HTTP access
 
-The authentication step will read `config/api_keys.toml` from the repository.
-Store only SHA-256 digests of randomly generated high-entropy keys along with
-organization, environment and validity metadata. There are currently no entries
-and no authentication loader. Rotation and revocation require distributing
-the updated configuration to both OpenShift legs. Never commit raw client keys.
+The application accepts requests without client API keys. Remove the obsolete
+`ORGMAP_API_KEYS_FILE` setting from any copied dotenv file. The API and the
+console proxy must both sit behind your access controls. Anyone who can reach
+either endpoint can list active organizations, access transcripts and request
+work or edits. The API enforces active database routing and run scope.
+It relies on the gateway to authorize callers, including organization access.
+
+Set `ORGMAP_API_ENV=test` on the test API and `ORGMAP_API_ENV=prod` on both
+production legs. This sets the default and rejects conflicting query parameters.
+Without a pin, direct requests select `?env=test` or `?env=prod` and default to
+test. Set `ORGMAP_WORKER__ENV` and `UI_ENV` independently to match the intended
+deployment. Restart the processes after changing their settings.
+
+For individual ratings, tool ownership and version history, have a trusted
+gateway overwrite `X-Forwarded-User` with a stable reviewer identifier. The
+console proxy forwards this field. It is attribution only. Missing identities
+share the `anonymous` actor. PostgreSQL logins, upstream provider credentials
+and stage idempotency keys are independent of this change.
 
 ## Registry migration login
 
@@ -114,6 +127,36 @@ backslashes with a backslash. On Linux, keep the file readable by the process
 owner only, with mode 0600. Leave `PGPASSWORD` unset so a global password
 does not override per-login selection. The app's dotenv loader handles
 ORGMAP settings only. See [registration](ORGANIZATIONS.md) for validation.
+
+## External PostgreSQL and OpenShift cleanup
+
+A CronJob starts a pod from the backend image. The pod connects over TCP
+directly to PostgreSQL, independently of the UI, API and GSLB. It can run
+on a different server from the database.
+
+1. Supply `ORGMAP_REGISTRY_HOST`, `ORGMAP_REGISTRY_PORT`,
+   `ORGMAP_REGISTRY_DATABASE`, `ORGMAP_REGISTRY_USER` and
+   `ORGMAP_REGISTRY_PASSWORD` using the same runtime settings as the worker.
+   Use a resolvable external hostname. The Compose hostname `postgres`
+   applies only on the local Compose network.
+2. Allow pod DNS resolution and outbound TCP to the registry and every active
+   organization's registered host and port. Allow the cluster egress addresses
+   on the PostgreSQL side, including firewall and PostgreSQL access rules.
+   Mount the same runtime passfile and any required TLS CA as the worker.
+   For certificate verification use `PGSSLMODE=verify-full` and
+   `PGSSLROOTCERT` pointing to the CA file.
+3. Mount the worker's shared persistent volume at `ORGMAP_WORKSPACE_ROOT`
+   with permission to remove expired run directories. Both legs and the job
+   must see the same files. A separate local volume could cause cleanup
+   to mark files as removed even when they still exist on the other leg.
+4. Schedule one CronJob per environment for the shared installation. Set
+   `concurrencyPolicy: Forbid` on each and run
+   `python -m orgmap.app.cli.cleanup --env test` or use `--env prod`.
+   There is no need to run a CronJob on the PostgreSQL host.
+   To check connectivity without expiring data, run
+   `python -m orgmap.app.cli.isolation "$FIRST_ORG_ID" "$SECOND_ORG_ID"`
+   from a diagnostic pod with access to two active organizations and both
+   schemas. The cleanup command itself performs real deletions.
 
 ## Run volume and expiry
 

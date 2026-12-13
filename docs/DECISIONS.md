@@ -231,3 +231,18 @@ See [phase 11 review and manual checks](phase11.md).
   deployment compatibility. Cornucopia is the product and API display name.
 
 See [Phase 12](phase12.md).
+
+## 2026-12-13 · Keyless run submission and external access control
+
+This supersedes the API key decisions in Phases 0 and 12. The operator
+controls access at the infrastructure boundary. Both the console proxy and
+the API need that protection. Preserve separate PostgreSQL logins and
+schema checks. A trusted upstream reviewer identifier provides attribution
+without requiring each client to manage an application key.
+
+Use an exact active organization name for one-request submissions. Reject
+ambiguous names so the caller can explicitly choose a registered ID. Pin
+the API environment per deployment where test and production are separate.
+One submission queues work in one environment. Store the source references
+in the initial job transaction so a worker can retry binding them without a
+gap between run creation and scheduling.

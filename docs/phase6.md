@@ -65,11 +65,11 @@ Set process variables with the prefix `ORGMAP_ENTITIES__`.
 
 ## Manual demo
 
-Use the same authenticated test run as [phase 5](phase5.md), after graph and verification
+Use the same test run as [phase 5](phase5.md), after graph and verification
 have completed.
 
 ```sh
-curl -fsS -H "$AUTH_HEADER" -X POST "$RUN_URL/stages/resolve?env=test"
+curl -fsS -X POST "$RUN_URL/stages/resolve?env=test"
 ```
 
 Expect an accepted job. After it finishes, inspect the idle run workspace with DuckDB.

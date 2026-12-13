@@ -33,16 +33,15 @@ Reassembly from a correction uses the saved policy.
 
 ## Manual checkpoint
 
-After migration, use a completed research run, its original run ID, an
-authorized header in AUTH and a URL-encoded person ID. RUN is the URL ending
+After migration, use a completed research run, its original run ID and a URL-encoded person ID. RUN is the URL ending
 in /api/v1/$ORG_ID/runs/$RUN_ID. The examples use test.
 
 ```sh
-curl -f -H "$AUTH" -X POST "$RUN/stages/assemble" -H 'Content-Type: application/json' -d '{}'
-curl -f -H "$AUTH" "$RUN/tree"
-curl -f -H "$AUTH" "$RUN/persons/$PERSON"
-curl -f -H "$AUTH" "$RUN/flags"
-curl -f -H "$AUTH" "$RUN/corrections" -H 'Content-Type: application/json' --data-binary @correction.json
+curl -f -X POST "$RUN/stages/assemble" -H 'Content-Type: application/json' -d '{}'
+curl -f "$RUN/tree"
+curl -f "$RUN/persons/$PERSON"
+curl -f "$RUN/flags"
+curl -f "$RUN/corrections" -H 'Content-Type: application/json' --data-binary @correction.json
 ```
 
 Wait for the job to finish before reading. Join nodes and above for charting.

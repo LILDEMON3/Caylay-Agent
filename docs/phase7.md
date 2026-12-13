@@ -17,13 +17,13 @@ Use the prefix `ORGMAP_RESEARCH_`. Defaults are `BOUNDARY=3` conversations, `LEA
 Start with a run through entity resolution. Set RUN to its full API path including /api/v1, organization and /runs/{run_id}. The commands use the test environment. Append ?env=prod to the URL only for an authorized production inspection.
 
 ```sh
-curl -fsS -H "X-API-Key: $KEY" "$RUN/tools"
-curl -fsS -H "X-API-Key: $KEY" "$RUN/findings"
-curl -fsS -H "X-API-Key: $KEY" "$RUN/tools/sql_query" --json '{"sql":"SELECT * FROM v_observation"}'
-curl -fsS -H "X-API-Key: $KEY" "$RUN/tools/claim_items" --json '{"n":1}'
-curl -fsS -H "X-API-Key: $KEY" "$RUN/tools/get_dossier" --json "$PERSON_JSON"
-curl -i -H "X-API-Key: $KEY" "$RUN/tools/submit_verdict" --json "$VERDICT_JSON"
-curl -fsS -H "X-API-Key: $KEY" "$RUN/tools/release_item" --json "$ITEM_JSON"
+curl -fsS "$RUN/tools"
+curl -fsS "$RUN/findings"
+curl -fsS "$RUN/tools/sql_query" --json '{"sql":"SELECT * FROM v_observation"}'
+curl -fsS "$RUN/tools/claim_items" --json '{"n":1}'
+curl -fsS "$RUN/tools/get_dossier" --json "$PERSON_JSON"
+curl -i "$RUN/tools/submit_verdict" --json "$VERDICT_JSON"
+curl -fsS "$RUN/tools/release_item" --json "$ITEM_JSON"
 ```
 
-GET tools returns the entire tool catalog with input and output schemas. POST tools/{tool_name} accepts its JSON input. GET findings accepts person_id, kind and offset. Expect coverage rows and a truncation flag, then the earliest open items. Use the returned person_id for PERSON_JSON. Set VERDICT_JSON from the published schema with real evidence. Alter a quote substantially to check for HTTP 422. The item stays leased on rejection. Use the same API key to release it with ITEM_JSON containing the item_id. A successful submission closes it unless contested, so skip release in that case. A successful manual claim changes the live queue.
+GET tools returns the entire tool catalog with input and output schemas. POST tools/{tool_name} accepts its JSON input. GET findings accepts person_id, kind and offset. Expect coverage rows and a truncation flag, then the earliest open items. Use the returned person_id for PERSON_JSON. Set VERDICT_JSON from the published schema with real evidence. Alter a quote substantially to check for HTTP 422. The item stays leased on rejection. Use the same gateway reviewer identity to release it with ITEM_JSON containing the item_id. A successful submission closes it unless contested, so skip release in that case. A successful manual claim changes the live queue.

@@ -19,14 +19,14 @@ keep that exact ID when defaults change. Future content changes require a
 draft and switch. In the PostgreSQL adapter, a transaction-scoped advisory
 lock and expected_active check serialize switches for one kind and name.
 The active version retires when replaced and can be restored by ID in the same
-schema. Each switch records the authenticated key's opaque client ID.
-Deploy with one high-entropy key per reviewer. Shared keys collapse votes.
+schema. Each switch records the gateway-provided reviewer identity.
+Without a trusted `X-Forwarded-User`, votes share one anonymous identity.
 
 The review service attaches each vote to a tree revision. Node and edge targets
 are person IDs (the report for an edge). Quote and verdict targets use
 evidence_id and verdict_id from the card. Missing targets are the absent
 person's stable ID. A correct node confirms its current facts. More specific
-errors affect just the indicated field. The last vote per target per key
+errors affect just the indicated field. The last vote per target per reviewer
 wins, including `cant_tell`, which supplies no scored facts. Counts are per
 judgment, so overlapping node and verdict ratings can contribute separately.
 Agreement is exact pairwise label agreement among independently rated nodes
@@ -45,8 +45,7 @@ remain distinct across revisions.
 ## Configuration
 
 Set process environment variables. `ORGMAP_REVIEW_ENABLE_PROMOTION=false`
-blocks production promotion and rollback by default. Production writes
-also require a prod key. A human-edited version requires a completed test
+blocks production promotion and rollback by default. Use the production deployment for production writes. A human-edited version requires a completed test
 run with published results using that version. A GEPA proposal requires
 the recorded held-out gate against the still-active production baseline.
 Additional defaults are `ORGMAP_REVIEW_CALIBRATION_TARGET=0.95`,
@@ -56,26 +55,26 @@ Additional defaults are `ORGMAP_REVIEW_CALIBRATION_TARGET=0.95`,
 ## Manual checkpoint
 
 Set ORG to the URL ending in /api/v1/$ORG_ID and RUN to "$ORG/runs/$RUN_ID".
-AUTH is the test client header. Read the rubric before rating. Supply
+Read the rubric before rating. Supply
 snapshot_id, target_type, target_id, label and comment in vote.json. Use a
-second key to independently rate a sample. Check agreement and counts.
+second reviewer identity to independently rate a sample. Check agreement and counts.
 
 ```sh
-curl -f -H "$AUTH" "$ORG/rubric"
-curl -f -H "$AUTH" "$RUN/ratings" -H 'Content-Type: application/json' --data-binary @vote.json
-curl -f -H "$AUTH" "$RUN/ratings"
-curl -f -H "$AUTH" "$RUN/score"
-curl -f -H "$AUTH" "$ORG/agreement"
-curl -f -H "$AUTH" "$ORG/versions"
-curl -f -H "$AUTH" "$ORG/versions" -H 'Content-Type: application/json' --data-binary @draft.json
-curl -f -H "$AUTH" "$ORG/catalogs" -H 'Content-Type: application/json' --data-binary @catalog.json
-curl -f -H "$AUTH" "$ORG/catalogs/unit"
-curl -f -H "$AUTH" "$ORG/library"
-curl -f -H "$AUTH" -X POST "$ORG/library/$BASE_ID/import"
-curl -f -H "$AUTH" "$ORG/versions/$KIND/$ID/promote" -H 'Content-Type: application/json' --data-binary @test-approval.json
-curl -f -H "$AUTH" "$OTHER_RUN/score?reference=$RUN_ID"
-curl -f -H "$PROD_AUTH" "$ORG/versions/$KIND/$ID/promote?env=prod" -H 'Content-Type: application/json' --data-binary @prod-approval.json
-curl -f -H "$PROD_AUTH" "$ORG/versions/$KIND/$OLD_ID/rollback?env=prod" -H 'Content-Type: application/json' --data-binary @rollback.json
+curl -f "$ORG/rubric"
+curl -f "$RUN/ratings" -H 'Content-Type: application/json' --data-binary @vote.json
+curl -f "$RUN/ratings"
+curl -f "$RUN/score"
+curl -f "$ORG/agreement"
+curl -f "$ORG/versions"
+curl -f "$ORG/versions" -H 'Content-Type: application/json' --data-binary @draft.json
+curl -f "$ORG/catalogs" -H 'Content-Type: application/json' --data-binary @catalog.json
+curl -f "$ORG/catalogs/unit"
+curl -f "$ORG/library"
+curl -f -X POST "$ORG/library/$BASE_ID/import"
+curl -f "$ORG/versions/$KIND/$ID/promote" -H 'Content-Type: application/json' --data-binary @test-approval.json
+curl -f "$OTHER_RUN/score?reference=$RUN_ID"
+curl -f "$ORG/versions/$KIND/$ID/promote?env=prod" -H 'Content-Type: application/json' --data-binary @prod-approval.json
+curl -f "$ORG/versions/$KIND/$OLD_ID/rollback?env=prod" -H 'Content-Type: application/json' --data-binary @rollback.json
 ```
 
 Draft fields are kind, name, body and purpose. Use the exact component name

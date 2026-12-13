@@ -44,12 +44,11 @@ sensitive raw responses. Restrict access and retention with the workspace.
 ## Manual demo
 
 With a prepared test run, set `RUN_URL` to the API base plus
-`/api/v1/{organization_id}/runs/{run_id}`. Set `AUTH_HEADER` to the configured API key
-header and value. Start extraction and wait for the job before requesting usage.
+`/api/v1/{organization_id}/runs/{run_id}`. Start extraction and wait for the job before requesting usage.
 
 ```sh
-curl -fsS -H "$AUTH_HEADER" -X POST "$RUN_URL/stages/extract?env=test" -d '{}' -H 'Content-Type: application/json'
-curl -fsS -H "$AUTH_HEADER" "$RUN_URL/llm-usage?env=test"
+curl -fsS -X POST "$RUN_URL/stages/extract?env=test" -d '{}' -H 'Content-Type: application/json'
+curl -fsS "$RUN_URL/llm-usage?env=test"
 ```
 
 Expect a job ID, then rows grouped by purpose, model and prompt fingerprint with

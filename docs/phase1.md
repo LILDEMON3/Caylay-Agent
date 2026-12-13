@@ -33,26 +33,26 @@ Run parameters include `batch_size` (50), `max_endpoint_users` (4, above which a
 
 ## Manual check with your exports
 
-Create a run first. Set API, ORG, RUN and KEY, plus the basenames COMM_FILE and TEXT_FILE from the worker mount. Use a URL-encoded organization ID. These commands assume the default test environment.
+Reserve a run with `?defer=true` first. Set API, ORG and RUN, plus the basenames COMM_FILE and TEXT_FILE from the worker mount. Use a URL-encoded organization ID. These commands assume the default test environment.
 
 ```sh
 BASE="$API/api/v1/$ORG/runs/$RUN"
-curl -fsS -H "X-API-Key: $KEY" -H 'Content-Type: application/json' \
+curl -fsS -H 'Content-Type: application/json' \
   -d "{\"source_id\":\"calls\",\"kind\":\"communication\",\"adapter\":\"file\",\"resource\":\"$COMM_FILE\"}" "$BASE/sources"
-curl -fsS -H "X-API-Key: $KEY" -H 'Content-Type: application/json' \
+curl -fsS -H 'Content-Type: application/json' \
   -d "{\"source_id\":\"turns\",\"kind\":\"transcript\",\"adapter\":\"file\",\"resource\":\"$TEXT_FILE\"}" "$BASE/sources"
-curl -fsS -H "X-API-Key: $KEY" "$BASE/sources"
-curl -fsS -X POST -H "X-API-Key: $KEY" "$BASE/sync"
-curl -fsS -H "X-API-Key: $KEY" "$BASE/sync/status"
-curl -fsS -H "X-API-Key: $KEY" "$BASE/query-batches"
-curl -fsS -H "X-API-Key: $KEY" "$BASE/accounts?limit=50&offset=0"
-curl -fsS -H "X-API-Key: $KEY" "$BASE/sessions/$CONVERSATION_ID"
-curl -fsS -H "X-API-Key: $KEY" "$BASE/messages/$CONVERSATION_ID:0?radius=3"
+curl -fsS "$BASE/sources"
+curl -fsS -X POST "$BASE/sync"
+curl -fsS "$BASE/sync/status"
+curl -fsS "$BASE/query-batches"
+curl -fsS "$BASE/accounts?limit=50&offset=0"
+curl -fsS "$BASE/sessions/$CONVERSATION_ID"
+curl -fsS "$BASE/messages/$CONVERSATION_ID:0?radius=3"
 ```
 
 Expect two bindings and a job receipt. After completion, compare counts to distinct conversations in the window and check a URL-encoded conversation ID from your data. Compare its first four segments against the source. Repeat sync and confirm counts remain stable. For recovery, interrupt the worker on a test run after a page completes. Once its lease is reclaimed, the cursor should continue from the last committed page. Errors on malformed rows require correcting the export or adapter. No real provider, export, failover or throughput has been validated in this checkout.
 
-The API defers processing by default. Bind sources before requesting
+When using deferred creation, bind sources before requesting
 `POST .../stages/pipeline`. Supply a new `?sync_key=` value on `POST .../sync`
 to start an incremental pass. The optional Idempotency-Key header applies to
 the submission itself. A fresh header with the original sync key resumes

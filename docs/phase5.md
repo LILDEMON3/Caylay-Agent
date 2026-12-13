@@ -31,11 +31,11 @@ can be stale until the replacement succeeds. Valid checker responses are cached 
 
 ## Manual demo
 
-Use the same authenticated test run as [phase 4](phase4.md). Wait for the job to finish.
+Use the same test run as [phase 4](phase4.md). Wait for the job to finish.
 
 ```sh
-curl -fsS -H "$AUTH_HEADER" -X POST "$RUN_URL/stages/verify?env=test"
-curl -fsS -H "$AUTH_HEADER" "$RUN_URL/verification/metrics?env=test"
+curl -fsS -X POST "$RUN_URL/stages/verify?env=test"
+curl -fsS "$RUN_URL/verification/metrics?env=test"
 ```
 
 Expect one row per extractor, version, source and reason. A null reason counts accepted

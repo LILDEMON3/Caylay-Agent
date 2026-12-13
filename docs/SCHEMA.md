@@ -1,15 +1,14 @@
 # Step 0.6 · PostgreSQL schema
 
-Approved design with repository-managed API keys. Registry revision `r0001_organizations` is applied locally. Organization databases and runtime
+Registry revision `r0001_organizations` is applied locally. Organization databases and runtime
 logins remain manually provisioned. No HTTP routes change in this step.
 
 ## 1. Registry database
 
 One database address per organization, with distinct runtime logins for test
 and prod. Use a canonical hostname. Database credentials come from the
-deployment environment. A key grants access to one organization and environment.
-The planned authentication loader will read high-entropy key digests and scopes
-from `config/api_keys.toml`. Raw keys remain with clients.
+deployment environment. The gateway controls HTTP access.
+The registry stores routing information for active organizations.
 
 ```sql
 CREATE TABLE public.organizations (

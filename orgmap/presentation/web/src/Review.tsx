@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from './constants'
 import { useData } from './api'
 import { human, Icon, Load, Status } from './common'
+import { SavedMentions } from './Evidence'
 import { OrganizationTree } from './Tree'
 import { Rate } from './Ratings'
 import { PersonDrawer, Quote } from './Person'
@@ -170,7 +171,10 @@ export function Review({ scope, page }: { scope: Scope; page: Page }) {
                 </div>
               </div>
               {page === 'tree' ? (
-                <OrganizationTree scope={review} />
+                <>
+                  <OrganizationTree scope={review} />
+                  <SavedMentions scope={review} />
+                </>
               ) : page === 'flags' ? (
                 <Flags scope={review} />
               ) : (

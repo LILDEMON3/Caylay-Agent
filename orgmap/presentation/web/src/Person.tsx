@@ -5,9 +5,9 @@ import { questions } from './constants'
 import { Rate } from './Ratings'
 import { TraceButton } from './Traces'
 import { nameOf } from './Tree'
-import type { ReviewScope, Card, Fact, Citation, Segment, Vocabulary } from './types'
+import type { Scope, ReviewScope, Card, Fact, Citation, Segment, Vocabulary } from './types'
 
-function Conversation({ scope, id }: { scope: ReviewScope; id: string }) {
+export function Conversation({ scope, id }: { scope: Scope; id: string }) {
   const [open, show] = useState(false)
   const path = scope.path + '/sessions/' + encodeURIComponent(id)
   const session = useData<object>(open ? path : undefined, scope.org)
@@ -30,14 +30,9 @@ function Conversation({ scope, id }: { scope: ReviewScope; id: string }) {
     </>
   )
 }
-export function Quote({ scope, citation }: { scope: ReviewScope; citation: Citation }) {
-  const [open, toggle] = useState(false)
-  const context = useData<Segment[]>(
-    open ? scope.path + '/messages/' + encodeURIComponent(citation.msg_id) : undefined,
-    scope.org,
-  )
+export function SourceQuote({ citation }: { citation: Partial<Citation> }) {
   return (
-    <blockquote className="stack">
+    <>
       <div dir="auto">“{citation.quote}”</div>
       <small>
         Conversation {citation.conversation_id ?? 'unavailable'} · Message {citation.msg_id}
@@ -48,6 +43,19 @@ export function Quote({ scope, citation }: { scope: ReviewScope; citation: Citat
             : ' · Segment start ' +
               new Date(Date.parse(citation.conversation_start) + citation.start_offset_s * 1000).toISOString())}
       </small>
+    </>
+  )
+}
+
+export function Quote({ scope, citation }: { scope: ReviewScope; citation: Citation }) {
+  const [open, toggle] = useState(false)
+  const context = useData<Segment[]>(
+    open ? scope.path + '/messages/' + encodeURIComponent(citation.msg_id) : undefined,
+    scope.org,
+  )
+  return (
+    <blockquote className="stack">
+      <SourceQuote citation={citation} />
       <div className="actions">
         <button className="link" onClick={() => toggle(!open)}>
           {open ? 'Hide context' : 'Show context'}

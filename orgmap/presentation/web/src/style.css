@@ -879,3 +879,36 @@ form label.rubric {
 .downloads a:hover {
   text-decoration: underline;
 }
+
+.evidence-card {
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: clamp(14px, 2vw, 24px);
+  gap: 10px;
+}
+.evidence-card h3, .evidence-card p, .evidence-card blockquote {
+  margin: 0;
+}
+.evidence-card blockquote {
+  background: var(--paper);
+  border-left: 3px solid var(--blue);
+  padding: 12px 16px;
+  white-space: pre-wrap;
+}
+.evidence-card summary {
+  cursor: pointer;
+  color: var(--blue);
+}
+.evidence-card details[open] > summary, details.evidence-card[open] > summary {
+  margin-bottom: 14px;
+}
+.evidence-tag {
+  color: var(--ink);
+  background: var(--wash);
+  padding: 4px 9px;
+  border-radius: 4px;
+}
+.evidence-filter .search {
+  flex: 1 1 240px;
+}

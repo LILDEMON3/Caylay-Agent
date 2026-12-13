@@ -140,7 +140,7 @@ function Reports({ scope: { path, org } }: { scope: Scope }) {
     </>
   )
 }
-function Pagination({
+export function Pagination({
   offset,
   move,
   count,

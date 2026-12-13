@@ -1,4 +1,5 @@
 import { Versions } from './Versions'
+import { Evidence } from './Evidence'
 import { Review } from './Review'
 import { Ratings } from './Ratings'
 import { Monitor, Board } from './Monitor'
@@ -76,6 +77,7 @@ function Console({ config }: { config: Config }) {
     if (run) {
       const scope = { org, run, path: orgPath(org) + '/runs/' + run, visit }
       if (page === 'monitor') return <Monitor scope={scope} />
+      if (page === 'evidence') return <Evidence key={run} scope={scope} />
       if (page === 'board') return <Board scope={scope} />
       if (page === 'traces') return <Traces scope={scope} />
       if (page === 'ratings') return <Ratings scope={scope} />

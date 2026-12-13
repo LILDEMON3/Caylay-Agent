@@ -26,30 +26,46 @@ function Mention({ group, inspect }: { group: Group; inspect?: (id: string) => v
     <article className="evidence-card stack">
       <div className="between">
         <h3 dir="auto">{names.join(' · ')}</h3>
-        <strong>{group.references.length} verified {group.references.length === 1 ? 'mention' : 'mentions'}</strong>
+        <strong>
+          {group.references.length} verified{' '}
+          {group.references.length === 1 ? 'mention' : 'mentions'}
+        </strong>
       </div>
       <div className="actions">
         {id && inspect ? (
-          <button className="link" onClick={() => inspect(id)}>Open person · {id}</button>
+          <button className="link" onClick={() => inspect(id)}>
+            Open person · {id}
+          </button>
         ) : (
           <code>{id ?? 'Unresolved identity'}</code>
         )}
         {id && !accounts.length && <small>Shadow person · no account</small>}
         {accounts.map(([account, round]) => (
           <b key={account} className="evidence-tag">
-            {round === null ? 'Known contact' : round === 0 ? 'Input batch' : 'Expansion round ' + round}
-            {' · '}{account}
+            {round === null
+              ? 'Known contact'
+              : round === 0
+                ? 'Input batch'
+                : 'Expansion round ' + round}
+            {' · '}
+            {account}
           </b>
         ))}
       </div>
       {group.reasoning && <p dir="auto">{group.reasoning}</p>}
       {group.evidence.map((quote, i) => (
-        <blockquote key={i}><strong>Identity evidence</strong><SourceQuote citation={quote} /></blockquote>
+        <blockquote key={i}>
+          <strong>Identity evidence</strong>
+          <SourceQuote citation={quote} />
+        </blockquote>
       ))}
       <details>
         <summary>All mention quotes · {group.references.length}</summary>
         {group.references.map((ref) => (
-          <blockquote key={ref.mention_id}><strong>{ref.surface_text}</strong><SourceQuote citation={ref} /></blockquote>
+          <blockquote key={ref.mention_id}>
+            <strong>{ref.surface_text}</strong>
+            <SourceQuote citation={ref} />
+          </blockquote>
         ))}
       </details>
       <small>Group · {group.cluster_id}</small>
@@ -59,18 +75,71 @@ function Mention({ group, inspect }: { group: Group; inspect?: (id: string) => v
 
 function unpack(value: unknown): unknown {
   if (typeof value !== 'string') return value
-  try { return JSON.parse(value) } catch { return value }
+  try {
+    return JSON.parse(value)
+  } catch {
+    return value
+  }
 }
 
 function RecordCard({ scope, row, dataset }: { scope: Scope; row: Entry; dataset: Dataset }) {
-  const fields = Object.fromEntries(Object.entries(row).map(([key, value]) =>
-    [key, ['assignment', 'evidence', 'report', 'signals', 'hints', 'result', 'proposed_evidence'].includes(key)
-      ? unpack(value) : value]))
-  const values = (...keys: string[]) => keys.map((key) => fields[key])
-    .filter((x) => typeof x === 'string' || typeof x === 'number').join(' · ')
-  const heading = values('kind', 'question', 'type', 'decision', 'tool', 'purpose', 'act', 'surface_text', 'layer') || evidenceSets[dataset]
-  const context = values('author', 'person_id', 'subject', 'object', 'target', 'account_id', 'speaker_account', 'src', 'dst', 'community', 'agent_id', 'origin')
-  const body = values('value', 'body', 'text', 'quote', 'reasoning', 'note', 'reject_reason', 'error')
+  const fields = Object.fromEntries(
+    Object.entries(row).map(([key, value]) => [
+      key,
+      [
+        'assignment',
+        'evidence',
+        'report',
+        'signals',
+        'hints',
+        'result',
+        'proposed_evidence',
+      ].includes(key)
+        ? unpack(value)
+        : value,
+    ]),
+  )
+  const values = (...keys: string[]) =>
+    keys
+      .map((key) => fields[key])
+      .filter((x) => typeof x === 'string' || typeof x === 'number')
+      .join(' · ')
+  const heading =
+    values(
+      'kind',
+      'question',
+      'type',
+      'decision',
+      'tool',
+      'purpose',
+      'act',
+      'surface_text',
+      'layer',
+    ) || evidenceSets[dataset]
+  const context = values(
+    'author',
+    'person_id',
+    'subject',
+    'object',
+    'target',
+    'account_id',
+    'speaker_account',
+    'src',
+    'dst',
+    'community',
+    'agent_id',
+    'origin',
+  )
+  const body = values(
+    'value',
+    'body',
+    'text',
+    'quote',
+    'reasoning',
+    'note',
+    'reject_reason',
+    'error',
+  )
   const badges = values('grade', 'strength', 'confidence', 'checker_result', 'outcome')
   const conversation = fields.conversation_id
   return (
@@ -81,13 +150,23 @@ function RecordCard({ scope, row, dataset }: { scope: Scope; row: Entry; dataset
       </div>
       {context && <code>{context}</code>}
       {badges && <b>{human(badges)}</b>}
-      {body && <p className="message" dir="auto">{body}</p>}
-      {Array.isArray(fields.evidence) && fields.evidence.map((quote, i) =>
-        <blockquote key={i}><SourceQuote citation={quote} /></blockquote>)}
+      {body && (
+        <p className="message" dir="auto">
+          {body}
+        </p>
+      )}
+      {Array.isArray(fields.evidence) &&
+        fields.evidence.map((quote, i) => (
+          <blockquote key={i}>
+            <SourceQuote citation={quote} />
+          </blockquote>
+        ))}
       {fields.report != null && <Json title="Investigation report" data={fields.report} />}
       {typeof conversation === 'string' && (
         <div className="actions">
-          <small>Conversation {conversation} {values('msg_id', 'started_at', 'start_offset_s')}</small>
+          <small>
+            Conversation {conversation} {values('msg_id', 'started_at', 'start_offset_s')}
+          </small>
           <Conversation scope={scope} id={conversation} />
         </div>
       )}
@@ -96,7 +175,15 @@ function RecordCard({ scope, row, dataset }: { scope: Scope; row: Entry; dataset
   )
 }
 
-function Records({ scope, dataset, review }: { scope: Scope; dataset: Dataset; review?: ReviewScope }) {
+function Records({
+  scope,
+  dataset,
+  review,
+}: {
+  scope: Scope
+  dataset: Dataset
+  review?: ReviewScope
+}) {
   const [term, search] = useState('')
   const [draft, edit] = useState('')
   const [offset, move] = useState(0)
@@ -109,34 +196,74 @@ function Records({ scope, dataset, review }: { scope: Scope; dataset: Dataset; r
   const state = useData<Page>(path + '?' + query, scope.org, revision)
   return (
     <div className="stack">
-      <form className="actions evidence-filter" onSubmit={(e) => {
-        e.preventDefault()
-        move(0)
-        search(draft.trim())
-        if (saved && state.data?.snapshot_id) pin(state.data.snapshot_id)
-      }}>
-        <label className="search"><Icon name="search" />
-          <input type="search" value={draft} maxLength={evidenceSearchLimit}
-            placeholder="Search names, IDs or text" aria-label="Search records"
-            onChange={(e) => edit(e.target.value)} />
+      <form
+        className="actions evidence-filter"
+        onSubmit={(e) => {
+          e.preventDefault()
+          move(0)
+          search(draft.trim())
+          if (saved && state.data?.snapshot_id) pin(state.data.snapshot_id)
+        }}
+      >
+        <label className="search">
+          <Icon name="search" />
+          <input
+            type="search"
+            value={draft}
+            maxLength={evidenceSearchLimit}
+            placeholder="Search names, IDs or text"
+            aria-label="Search records"
+            onChange={(e) => edit(e.target.value)}
+          />
         </label>
         <button className="primary">Search</button>
-        <button type="button" onClick={() => {
-          edit(''); search(''); move(0); pin(review?.tree.snapshot_id); refresh(revision + 1)
-        }}><Icon name="refresh" />Reset</button>
+        <button
+          type="button"
+          onClick={() => {
+            edit('')
+            search('')
+            move(0)
+            pin(review?.tree.snapshot_id)
+            refresh(revision + 1)
+          }}
+        >
+          <Icon name="refresh" />
+          Reset
+        </button>
       </form>
       <Load state={state}>
         {({ rows, snapshot_id, recorded }) => (
           <>
             {snapshot_id && <small>Revision · {snapshot_id}</small>}
-            {recorded === false ? <p>This revision predates the saved mention table.</p> :
-              !rows.length ? <p>No matching records on this page.</p> :
-              <small>Records {offset + 1}–{offset + rows.length} {term && 'matching “' + term + '”'}</small>}
-            {rows.map((row, i) => saved ?
-              <Mention key={String(row.cluster_id)} group={row as Group} inspect={review?.inspect} /> :
-              <RecordCard key={path + query + revision + i} {...{ row, scope, dataset }} />)}
-            <Pagination offset={offset} move={(n) => { pin(snapshot_id); move(n) }}
-              count={rows.length} limit={reportLimit} />
+            {recorded === false ? (
+              <p>This revision predates the saved mention table.</p>
+            ) : !rows.length ? (
+              <p>No matching records on this page.</p>
+            ) : (
+              <small>
+                Records {offset + 1}–{offset + rows.length} {term && 'matching “' + term + '”'}
+              </small>
+            )}
+            {rows.map((row, i) =>
+              saved ? (
+                <Mention
+                  key={String(row.cluster_id)}
+                  group={row as Group}
+                  inspect={review?.inspect}
+                />
+              ) : (
+                <RecordCard key={path + query + revision + i} {...{ row, scope, dataset }} />
+              ),
+            )}
+            <Pagination
+              offset={offset}
+              move={(n) => {
+                pin(snapshot_id)
+                move(n)
+              }}
+              count={rows.length}
+              limit={reportLimit}
+            />
           </>
         )}
       </Load>
@@ -159,16 +286,27 @@ export function Evidence({ scope }: { scope: Scope }) {
   return (
     <div className="stack">
       <div className="between">
-        <select aria-label="Research records" value={dataset}
-          onChange={(e) => choose(e.target.value as Dataset)}>
-          {Object.entries(evidenceSets).map(([id, label]) =>
-            <option key={id} value={id}>{label}</option>)}
+        <select
+          aria-label="Research records"
+          value={dataset}
+          onChange={(e) => choose(e.target.value as Dataset)}
+        >
+          {Object.entries(evidenceSets).map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
         </select>
-        <button className="link" onClick={() => scope.visit('board')}>Message board <Icon name="right" /></button>
+        <button className="link" onClick={() => scope.visit('board')}>
+          Message board <Icon name="right" />
+        </button>
       </div>
-      <p>{dataset === 'saved' ? 'Published mentions stay available after workspace cleanup.' :
-        'Working records are available after their stage runs and until workspace cleanup.'}
-        {dataset === 'candidates' && ' Candidate matches are suggestions awaiting identity review.'}</p>
+      <p>
+        {dataset === 'saved'
+          ? 'Published mentions stay available after workspace cleanup.'
+          : 'Working records are available after their stage runs and until workspace cleanup.'}
+        {dataset === 'candidates' && ' Candidate matches are suggestions awaiting identity review.'}
+      </p>
       <Records key={dataset} {...{ scope, dataset }} />
     </div>
   )

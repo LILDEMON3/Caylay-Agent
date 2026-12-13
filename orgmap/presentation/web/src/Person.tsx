@@ -41,7 +41,9 @@ export function SourceQuote({ citation }: { citation: Partial<Citation> }) {
           (citation.start_offset_s == null
             ? ' · Conversation start ' + citation.conversation_start + ' (segment time unavailable)'
             : ' · Segment start ' +
-              new Date(Date.parse(citation.conversation_start) + citation.start_offset_s * 1000).toISOString())}
+              new Date(
+                Date.parse(citation.conversation_start) + citation.start_offset_s * 1000,
+              ).toISOString())}
       </small>
     </>
   )

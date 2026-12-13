@@ -113,9 +113,10 @@ accepts your own instructions. For one conversation, use summarize_conversation 
 your question. Never pass raw transcripts. Use investigate with jobs=[] to recover earlier leads.
 Use get_sources or get_transcript to check evidence before deciding. Keep delegation relevant to
 the assigned question. Avoid duplicates. A helper cannot submit decisions."""
-SUMMARY_PROMPT = """Summarize only the specified conversation for the requested purpose.
-The first page is supplied. Follow next_offset with get_transcript using the same session_ids
-until complete. If incomplete, state coverage limits. Use full message IDs from the tag map."""
+SUMMARY_PROMPT = """Update the previous summary using only the supplied page of this conversation.
+The worker supplies subsequent pages automatically. Preserve relevant earlier findings and their
+full message IDs. Keep the requested focus. Report disagreements, uncertainty and any partial
+turns. Return a complete updated report each time. Do not request this same summary recursively."""
 LEAF_PROMPT = """Investigate only the assigned focus with the supplied read tools. Look for both supporting
 and contradictory evidence. For counterevidence actively challenge the hypothesis. Graph scores are
 clues only. Use only verified claim IDs and original message IDs from this run. Use empty lists if

@@ -79,7 +79,9 @@ class Assignments:
                 if not batch or r["investigation_id"] in batch
             ]
 
-    def update(self, key: str, state: str, report: Report | None = None) -> None:
+    def update(
+        self, key: str, state: str, report: Report | None = None, conversation: str | None = None
+    ) -> None:
         with self.budget.store.transaction(self.budget.scope) as tx:
             held(tx, self.actor, self.item)
             if report:
@@ -91,6 +93,10 @@ class Assignments:
                 rows = tx.rows(
                     "sources", claims=sorted(supporting | opposing), messages=sorted(messages)
                 )
+                if conversation is not None and any(
+                    r["conversation_id"] != conversation for r in rows
+                ):
+                    raise ResearchError("Summary references a different conversation")
                 if (supporting | opposing) - {r["claim_id"] for r in rows} or messages - {
                     r["msg_id"] for r in rows if r["claim_id"] is None
                 }:

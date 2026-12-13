@@ -4,7 +4,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from orgmap.shared.inference_constants import MAX_JOB_TOOLS, MAX_REFERENCES
+from orgmap.shared.inference_constants import DEFAULT_SUMMARY, MAX_JOB_TOOLS, MAX_REFERENCES
 
 type Text = Annotated[str, Field(min_length=1, max_length=2000, pattern=r"\S")]
 type Identifier = Annotated[str, Field(min_length=1, max_length=256, pattern=r"\S")]
@@ -169,7 +169,9 @@ class Investigation(Input):
 
 class Summarize(Input):
     conversation_id: Identifier
-    question: Text = Field(description="Which aspects should the summary cover?")
+    question: Text = Field(
+        default=DEFAULT_SUMMARY, description="Which aspects should the summary cover?"
+    )
 
 
 class Investigations(Input):

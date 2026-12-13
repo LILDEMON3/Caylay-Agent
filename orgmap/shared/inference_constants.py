@@ -28,3 +28,6 @@ MAX_REFERENCES = 8
 DEPTH_CEILING = 6
 SUMMARIZE = "summarize_conversation"
 MAX_JOB_TOOLS = 12
+SUMMARY_ROWS = 32
+SUMMARY_CHARS = 4096
+DEFAULT_SUMMARY = "Summarize organizational facts, decisions and conflicting evidence."

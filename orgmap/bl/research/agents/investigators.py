@@ -13,7 +13,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from pydantic import ValidationError
 
 from orgmap.dal.interfaces.agents import AgentGateway
-from orgmap.shared.inference_constants import INVESTIGATE, SUMMARIZE
+from orgmap.shared.inference_constants import DEFAULT_SUMMARY, INVESTIGATE, SUMMARIZE
 from orgmap.shared.models.research import Data, Investigation, Investigations, Report, Summarize
 from orgmap.shared.tracing import Tracer
 
@@ -22,6 +22,7 @@ from .assignments import Assignments
 from .configuration import Configuration
 from .constants import INVESTIGATION_INSTRUCTIONS, SUMMARY_PROMPT
 from .middleware.guard import Budget, Guard
+from .summary import summarize as summarize_pages
 
 
 class Investigators:
@@ -58,7 +59,7 @@ class Investigators:
             except ResearchError as exc:
                 return json.dumps({"rejected": str(exc)})
 
-        async def summarize(conversation_id: str, question: str) -> str:
+        async def summarize(conversation_id: str, question: str = DEFAULT_SUMMARY) -> str:
             return await investigate(
                 [Investigation(specialty="summary", focus=conversation_id, question=question)]
             )
@@ -131,7 +132,9 @@ class Investigators:
                 report = await self.run(current, job)
                 if not await self.gateway.report_fits(report.model_dump_json()):
                     raise ResearchError("Report too long")
-                self.assignments.update(key, "complete", report)
+                self.assignments.update(
+                    key, "complete", report, job.focus if job.specialty == "summary" else None
+                )
                 return {**result, "report": report.model_dump()}
             except (ResearchError, ValidationError):
                 self.assignments.update(key, "failed")
@@ -146,7 +149,7 @@ class Investigators:
         allowed = self.assignments.select(origin, job)
         reads = {name: self.wrap(name, thread, self.item) for name in sorted(allowed)}
         helpers = self.tools(origin, key, row["depth"] + 1)
-        tools = [*reads.values(), *helpers]
+        tools = helpers if job.specialty == "summary" else [*reads.values(), *helpers]
         guard = Guard(
             job.specialty,
             thread,
@@ -173,27 +176,25 @@ class Investigators:
             "configurable": {"thread_id": thread},
             "recursion_limit": self.config.policy.recursion_limit,
         }
+        task: Data = dict(
+            person_id=self.item["person_id"], question=self.item["question"], job=job.model_dump()
+        )
+        if job.specialty == "summary":
+            return await summarize_pages(
+                agent,
+                config,
+                task,
+                self.assignments,
+                guard.actor,
+                self.slots,
+                row["status"] == "failed",
+            )
         state = await agent.aget_state(config)
         if state.next:
             output = await agent.ainvoke(None, config)
         elif state.values and row["status"] != "failed":
             output = state.values
         else:
-            task = dict(
-                person_id=self.item["person_id"],
-                question=self.item["question"],
-                job=job.model_dump(),
-            )
-            if job.specialty == "summary":
-                # The requesting model sees the report only. The original page lives in
-                # the investigator's private checkpoint and uses the same audited reader.
-                async with self.slots:
-                    self.budget.charge(guard.actor, calls=1)
-                    page = await reads["get_transcript"].ainvoke({"session_ids": [job.focus]})
-                details = json.loads(page).get("details", {})
-                if not details.get("text"):
-                    raise ResearchError("No transcript available for this conversation")
-                task["first_page"] = details
             if row["status"] == "failed":
                 task["revision"] = "Correct the prior report. Use compact JSON and only real IDs."
             output = await agent.ainvoke(

@@ -36,3 +36,7 @@ CREATE TABLE IF NOT EXISTS mention_groups (
 CREATE TABLE IF NOT EXISTS research_state (
     name VARCHAR PRIMARY KEY, content JSON
 );
+-- A tool may interrupt after a different tool has already closed this item.
+CREATE TABLE IF NOT EXISTS agent_interrupts (
+    actor VARCHAR PRIMARY KEY, round INTEGER NOT NULL, item JSON NOT NULL, ticket VARCHAR
+);

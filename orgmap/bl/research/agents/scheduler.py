@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from hashlib import sha256
 from uuid import uuid4
 
 from langchain_core.runnables import RunnableConfig
@@ -31,6 +32,9 @@ class Scheduler:
                 prefix=f"{self.scope.run_id}/",
                 max_round=max_round,
             )
+            waiting = tx.rows("waiting", max_round=max_round)
+        if waiting:
+            return [json.loads(row["item"]) for row in waiting]
         if rows:
             return sorted(rows, key=lambda row: row["claimed_by"])[: self.policy.workers]
         for _ in range(self.policy.workers):
@@ -88,7 +92,8 @@ class Scheduler:
         state = await graph.aget_state(config)
         data: Data | Command | None = None
         if state.interrupts:
-            data = self.approval(actor, state.interrupts)
+            ticket = self.remember(item, state.interrupts)
+            data = self.approval(ticket, state.interrupts)
             if data is None:
                 return True
         elif not state.next:
@@ -99,10 +104,29 @@ class Scheduler:
                 graph.ainvoke(data, config), timeout=self.policy.agent_seconds
             )
         if interrupted := result.get("__interrupt__"):
-            body = json.dumps(
-                dict(research_thread=actor, requests=[x.value for x in interrupted]), default=str
-            )
-            with self.service.store.transaction(self.scope) as tx:
+            self.remember(item, interrupted)
+            return True
+        with self.service.store.transaction(self.scope) as tx:
+            tx.write("resumed", actor=actor)
+        self.check_closed(item)
+        return False
+
+    def remember(self, item: Data, interrupts: tuple) -> str:
+        actor = item["claimed_by"]
+        ids = json.dumps([x.id for x in interrupts])
+        ticket = actor + "/" + sha256(ids.encode()).hexdigest()
+        body = json.dumps(
+            dict(research_thread=ticket, requests=[x.value for x in interrupts]), default=str
+        )
+        with self.service.store.transaction(self.scope) as tx:
+            if not any(row["ticket"] == ticket for row in tx.rows("waiting", max_round=3)):
+                tx.write(
+                    "interrupt",
+                    actor=actor,
+                    number=item["round"],
+                    item=json.dumps(item),
+                    ticket=ticket,
+                )
                 tx.write(
                     "post",
                     actor="scheduler",
@@ -112,9 +136,7 @@ class Scheduler:
                     verdict=None,
                     reply=None,
                 )
-            return True
-        self.check_closed(item)
-        return False
+        return ticket
 
     def check_closed(self, item: Data) -> None:
         actor = item["claimed_by"]

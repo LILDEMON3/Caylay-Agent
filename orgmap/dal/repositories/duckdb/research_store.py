@@ -10,6 +10,7 @@ import duckdb
 
 from orgmap.dal.interfaces.research import ResearchSession
 from orgmap.dal.interfaces.workspace import Workspace
+from orgmap.dal.repositories.duckdb.extraction.statements import sql as extraction_sql
 from orgmap.shared.models.research import Data
 from orgmap.shared.models.scope import RunScope
 
@@ -31,6 +32,9 @@ class Session:
         return [dict(zip(columns, row, strict=True)) for row in result.fetchall()]
 
     def write(self, operation: str, **params: object) -> None:
+        if operation == "schema":
+            # A run with zero extraction calls still needs the model usage ledger.
+            self.conn.execute(extraction_sql("history"))
         self.conn.execute(query(operation), params or None)
 
 

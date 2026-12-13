@@ -54,3 +54,14 @@ export const reviewPages = [
   'traces',
   'ratings',
 ] as const
+export const reports = [
+  ['sources', 'Data sources'],
+  ['sync/status', 'Sync checkpoints'],
+  ['query-batches', 'Query batches'],
+  ['accounts', 'Account coverage'],
+  ['extraction-queue', 'Extraction queue'],
+  ['verification/metrics', 'Verification metrics'],
+  ['tools', 'Agent tools'],
+] as const
+export const reportLimit = 50
+export const boardLimit = 50

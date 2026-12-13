@@ -671,3 +671,24 @@ textarea {
     padding-block: 15px;
   }
 }
+button[aria-pressed='true'] {
+  color: var(--blue);
+  border-color: var(--blue);
+  background: var(--wash);
+}
+.branch {
+  margin: 12px 0 0 7px;
+  padding: 6px 0 6px 14px;
+  border-left: 2px solid #babafc;
+  min-width: 220px;
+}
+.scroll {
+  overflow: auto;
+}
+.message {
+  white-space: pre-wrap;
+}
+.metric {
+  color: var(--blue);
+  font-size: 56px;
+}

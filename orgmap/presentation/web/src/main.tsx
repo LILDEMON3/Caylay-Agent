@@ -1,3 +1,5 @@
+import { Monitor, Board } from './Monitor'
+import { Traces } from './Traces'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { orgPath, useData } from './api'
@@ -75,6 +77,12 @@ function Console({ config }: { config: Config }) {
           </button>
         </div>
       )
+    if (run) {
+      const scope = { org, run, path: orgPath(org) + '/runs/' + run, visit, refresh }
+      if (page === 'monitor') return <Monitor scope={scope} />
+      if (page === 'board') return <Board scope={scope} />
+      if (page === 'traces') return <Traces scope={scope} />
+    }
     return null
   }
   return (

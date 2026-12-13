@@ -784,3 +784,9 @@ form label.rubric {
 .drawer h3 {
   color: var(--muted);
 }
+.added {
+  color: var(--ok);
+}
+.removed {
+  color: var(--danger);
+}

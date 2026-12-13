@@ -149,3 +149,22 @@ export type Segment = {
   text: string
   conversation_id: string
 }
+export type Version = {
+  version_id: string
+  kind: string
+  name: string
+  body: string
+  purpose: string
+  active: boolean
+  status: string
+  diff: string
+  created_at: string
+  created_by: string
+  metrics: object
+}
+export type VersionAction = {
+  kind: string
+  name: string
+  version_id: string
+  action: 'promote' | 'rollback'
+}

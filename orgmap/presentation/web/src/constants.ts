@@ -75,3 +75,4 @@ export const questions = [
   'manager',
   'works_on',
 ]
+export const versionKinds = ['prompt', 'skill', 'config', 'catalog']

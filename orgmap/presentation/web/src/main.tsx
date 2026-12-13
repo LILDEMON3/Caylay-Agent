@@ -1,3 +1,4 @@
+import { Versions } from './Versions'
 import { Review } from './Review'
 import { Ratings } from './Ratings'
 import { Monitor, Board } from './Monitor'
@@ -69,6 +70,7 @@ function Console({ config }: { config: Config }) {
         />
       )
     if (!org) return <ConnectPrompt connect={connect} />
+    if (page === 'versions') return <Versions org={org} config={config} />
     if (review && !run)
       return (
         <div className="empty">

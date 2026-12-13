@@ -4,10 +4,10 @@ import json
 from hashlib import sha256
 
 from orgmap.dal.interfaces.llm import LLMClient
+from orgmap.shared.agent_config.prompts.review import EVALUATION, PRIVACY
 from orgmap.shared.models.research import Data, Decision
 from orgmap.shared.models.scope import RunScope
 
-from .constants import PRIVACY
 from .evidence import ResearchError
 from .service import ResearchService
 from .verdicts import catalog, validate
@@ -23,7 +23,7 @@ class Evaluation:
     ) -> Data:
         options = catalog(self.service.review.versions, scope)
         dossier = self.service.inspection.dossier(scope, person_id)
-        system = f"Evaluate {kind} {name}. Decide the requested question with source quotes.\n{body}{PRIVACY}"
+        system = EVALUATION.format(kind=kind, name=name, body=body, privacy=PRIVACY)
         request = dict(
             person_id=person_id,
             question=question,

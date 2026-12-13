@@ -71,7 +71,7 @@ pick up to 12 permitted read tools. The caller can batch independent jobs.
 | `manager` | Transcript evidence, hierarchy metrics and initiation balance |
 | `counterevidence` | Transcript evidence, findings and observation coverage |
 
-[The grant definitions](../orgmap/bl/research/agents/constants.py) give the exact
+[The grant definitions](../orgmap/shared/agent_config/tools/permissions.py) give the exact
 sets. The originating research role sets the maximum read permissions for the
 whole branch. A child may ask a different specialty for help within that boundary.
 The optional `tools` list narrows the current helper's direct reads. Helpers have

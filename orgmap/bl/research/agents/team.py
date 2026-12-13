@@ -14,12 +14,13 @@ from langgraph.store.base import BaseStore
 from pydantic import ValidationError
 
 from orgmap.dal.interfaces.agents import AgentGateway
-from orgmap.shared.inference_constants import INVESTIGATE
+from orgmap.shared.agent_config.prompts.research import SPECS
+from orgmap.shared.agent_config.roles import ORCHESTRATOR
+from orgmap.shared.agent_config.tools.helpers import INVESTIGATE
 from orgmap.shared.models.research import Data
 
 from ..service import ResearchError, ResearchService
 from .configuration import Configuration
-from .constants import ORCHESTRATOR, SPECS
 from .investigators import Investigators
 from .middleware.guard import Budget, Guard
 

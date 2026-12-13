@@ -8,6 +8,8 @@ import httpx
 
 from orgmap.dal.interfaces.llm import ContextOverflow, ModelFailure
 from orgmap.shared import inference_constants as limits
+from orgmap.shared.agent_config.prompts.context import DELEGATE_HINT
+from orgmap.shared.agent_config.tools.helpers import INVESTIGATE
 from orgmap.shared.llm_config import ContextPolicy, ModelEndpoint
 from orgmap.shared.models.research import Data
 
@@ -97,10 +99,10 @@ class ContextGuard:
         target = min(self.policy.target, available)
         messages = body["messages"]
         names = {tool.get("function", {}).get("name") for tool in body.get("tools", [])}
-        if limits.INVESTIGATE in names and measured.tokens >= available * self.policy.delegate_at:
+        if INVESTIGATE in names and measured.tokens >= available * self.policy.delegate_at:
             for msg in messages:
                 if msg["role"] == "system" and isinstance(msg["content"], str):
-                    msg["content"] += "\n" + limits.DELEGATE_HINT
+                    msg["content"] += "\n" + DELEGATE_HINT
                     measured = self.counter.chat(body)
                     break
         if measured.tokens >= available * self.policy.compact_at:

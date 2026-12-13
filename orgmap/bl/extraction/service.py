@@ -10,15 +10,15 @@ from itertools import batched
 import structlog
 
 from orgmap.bl.extraction.chunks import chunks, merge, restore_ids
-from orgmap.bl.extraction.constants import DEFAULT_PROMPT
 from orgmap.bl.extraction.schema import (
-    default_catalog,
     instructions,
     output_model,
     validate_extraction,
 )
 from orgmap.dal.interfaces.extraction import ExtractionStore, UsageStore, VersionSource
 from orgmap.dal.interfaces.llm import ContextOverflow, LLMClient
+from orgmap.shared.agent_config.catalog.organization import default_catalog
+from orgmap.shared.agent_config.prompts.extraction import DEFAULT_PROMPT
 from orgmap.shared.llm_config import ModelSettings
 from orgmap.shared.logging import log_context
 from orgmap.shared.models.extraction import Batch, Catalog, Conversation, Extraction

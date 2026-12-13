@@ -8,9 +8,10 @@ from functools import cache
 import structlog
 
 from orgmap.bl.verification.align import align_quote
-from orgmap.bl.verification.constants import CHECKER_PROMPT, RANK
+from orgmap.bl.verification.constants import RANK
 from orgmap.dal.interfaces.llm import LLMClient
 from orgmap.dal.interfaces.verification import VerificationStore
+from orgmap.shared.agent_config.prompts.verification import CHECKER_PROMPT
 from orgmap.shared.llm_config import ModelSettings
 from orgmap.shared.logging import log_context
 from orgmap.shared.models.scope import RunScope

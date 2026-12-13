@@ -5,32 +5,27 @@ from dataclasses import dataclass
 from hashlib import sha256
 
 from orgmap.dal.interfaces.research import Versions
-from orgmap.shared.errors import ConfigurationError
-from orgmap.shared.inference_constants import (
-    DEFAULT_SUMMARY,
-    INVESTIGATE,
-    SUMMARY_CHARS,
-    SUMMARY_ROWS,
+from orgmap.shared.agent_config.prompts.context import DEFAULT_SUMMARY
+from orgmap.shared.agent_config.prompts.research import (
+    COORDINATE,
+    INVESTIGATION_INSTRUCTIONS,
+    LEAF_PROMPT,
+    PROTOCOL,
+    SPECS,
+    SUMMARY_PROMPT,
 )
+from orgmap.shared.agent_config.prompts.review import PRIVACY, PROMPTS
+from orgmap.shared.agent_config.roles import ORCHESTRATOR
+from orgmap.shared.agent_config.skills.research import SKILLS
+from orgmap.shared.agent_config.tools.helpers import INVESTIGATE
+from orgmap.shared.agent_config.tools.permissions import CUSTOM_TOOLS, GRANTS, READ_TOOLS
+from orgmap.shared.errors import ConfigurationError
+from orgmap.shared.inference_constants import SUMMARY_CHARS, SUMMARY_ROWS
 from orgmap.shared.models.research import Investigations, Report
 from orgmap.shared.models.scope import RunScope
 from orgmap.shared.research_config import AgentPolicy
 
-from ..constants import PRIVACY, PROMPTS
 from ..verdicts import catalog
-from .constants import (
-    COORDINATE,
-    CUSTOM_TOOLS,
-    GRANTS,
-    INVESTIGATION_INSTRUCTIONS,
-    LEAF_PROMPT,
-    ORCHESTRATOR,
-    PROTOCOL,
-    READ_TOOLS,
-    SKILLS,
-    SPECS,
-    SUMMARY_PROMPT,
-)
 
 
 @dataclass(frozen=True)

@@ -3,10 +3,10 @@
 import json
 from hashlib import sha256
 
+from orgmap.shared.agent_config.tools.permissions import CUSTOM_TOOLS, READ_TOOLS
 from orgmap.shared.models.research import Data, Investigation, Report
 
 from ..evidence import ResearchError, held
-from .constants import CUSTOM_TOOLS, READ_TOOLS
 from .middleware.guard import Budget
 
 

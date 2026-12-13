@@ -9,7 +9,9 @@ from time import monotonic
 import structlog
 from pydantic import BaseModel, create_model
 
-from orgmap.shared import graph_constants
+from orgmap.shared.agent_config.tools.graph import GRAPH_TOOLS
+from orgmap.shared.agent_config.tools.research import PREVIEW, RESEARCH
+from orgmap.shared.agent_config.tools.views import SQL_CAP, SQL_READS
 from orgmap.shared.logging import log_context
 from orgmap.shared.models import research as m
 from orgmap.shared.models.graph import GraphQuery
@@ -17,7 +19,6 @@ from orgmap.shared.models.scope import RunScope
 from orgmap.shared.research_config import ResearchPolicy
 from orgmap.shared.tracing import Tracer
 
-from .constants import SQL_CAP, SQL_READS
 from .contest import Review
 from .entities import decide
 from .evidence import ResearchError, held
@@ -65,88 +66,35 @@ class ResearchService:
 
     def _catalog(self) -> dict[str, Tool]:
         graph = {
-            name: graph_tool(self.inspection, name, desc)
-            for name, desc in graph_constants.GRAPH_TOOLS.items()
+            name: graph_tool(self.inspection, name, desc) for name, desc in GRAPH_TOOLS.items()
+        }
+        handlers: dict[str, Callable] = {
+            "get_dossier": lambda c, r: self.inspection.dossier(c.scope, r.person_id),
+            "get_sources": self.sources,
+            "get_transcript": lambda c, r: self.inspection.transcript(c.scope, r),
+            "sql_query": self.sql_read,
+            "search_mentions": self.search,
+            "get_mentions": self.mentions,
+            "mention_candidates": self.candidates,
+            "splink_candidates": self.identities,
+            "resolve_entity": self.entity,
+            "merge_persons": self.entity,
+            "split_person": self.entity,
+            "claim_items": self.claim,
+            "release_item": self.release,
+            "submit_verdict": self.verdict,
+            "mark_unresolved": self.unresolved,
+            "post_finding": self.post,
+            "read_findings": self.board,
+            "propose_expansion": self.propose,
         }
         return {
             **graph,
-            "preview_tree": graph["edmonds_tree"],
-            "get_dossier": Tool(
-                "Verified claims by type, contacts, rank signals, acts, mentions and conflicts.",
-                m.Person,
-                lambda c, r: self.inspection.dossier(c.scope, r.person_id),
-            ),
-            "get_sources": Tool(
-                "Retrieve verified claim quotes and original transcript segments by ID.",
-                m.References,
-                self.sources,
-            ),
-            "get_transcript": Tool(
-                "Read an ordered pair or list of session IDs. Use next_offset to page.",
-                m.Transcript,
-                lambda c, r: self.inspection.transcript(c.scope, r),
-            ),
-            "sql_query": Tool(
-                "Read a fixed run view with SELECT * FROM v_name. See sql-querying for allowed views.",
-                m.SQL,
-                self.sql_read,
-            ),
-            "search_mentions": Tool(
-                "Find segments by substring or trigram overlap.", m.Search, self.search
-            ),
-            "get_mentions": Tool(
-                "List mention quotes by person or cluster, including witnesses.",
-                m.Mentions,
-                self.mentions,
-            ),
-            "mention_candidates": Tool(
-                "Compare account, community and co-mention signals.", m.Cluster, self.candidates
-            ),
-            "splink_candidates": Tool(
-                "Read available identity evidence. Probabilities are absent when Splink is disabled.",
-                m.Candidate,
-                self.identities,
-            ),
-            "resolve_entity": Tool(
-                "Resolve a claimed mention. target is account, cluster or shadow name. For split provide mention_ids.",
-                m.Resolution,
-                self.entity,
-            ),
-            "merge_persons": Tool(
-                "Merge person b into a with validated evidence.", m.Merge, self.entity
-            ),
-            "split_person": Tool(
-                "Restore a secondary account as a person with evidence.", m.Split, self.entity
-            ),
-            "claim_items": Tool(
-                "Lease at most n items from the earliest unfinished round.", m.Batch, self.claim
-            ),
-            "release_item": Tool(
-                "Return one of your currently claimed items to the queue.", m.Item, self.release
-            ),
-            "submit_verdict": Tool(
-                "Conclude a claimed item using a catalog ID, person ID or identity name and 1–5 source quotes.",
-                m.Verdict,
-                self.verdict,
-            ),
-            "mark_unresolved": Tool(
-                "Close a claimed item with the missing evidence and reason.",
-                m.Unresolved,
-                self.unresolved,
-            ),
-            "post_finding": Tool(
-                "Share a question, answer, hypothesis, conflict or observation.",
-                m.Finding,
-                self.post,
-            ),
-            "read_findings": Tool(
-                "Read the board, newest first. Filter by person and kind.", m.Filters, self.board
-            ),
-            "propose_expansion": Tool(
-                "Suggest accounts with reasons. Only the guarded pipeline may fetch data.",
-                m.Proposal,
-                self.propose,
-            ),
+            **{name: graph[target] for name, target in PREVIEW.items()},
+            **{
+                name: Tool(description, schema, handlers[name])
+                for name, (description, schema) in RESEARCH.items()
+            },
         }
 
     def initialize(self, scope: RunScope) -> None:

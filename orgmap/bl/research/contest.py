@@ -11,12 +11,13 @@ from rapidfuzz.fuzz import ratio
 
 from orgmap.dal.interfaces.llm import LLMClient
 from orgmap.dal.interfaces.research import ResearchStore, Versions
+from orgmap.shared.agent_config.prompts.review import PRIVACY, PROMPTS
 from orgmap.shared.models.contest import Advocacy, Pair, Rebuttal
 from orgmap.shared.models.research import Data
 from orgmap.shared.models.scope import RunScope
 from orgmap.shared.research_config import ResearchPolicy
 
-from .constants import CONTEST_SIGNALS, PRIVACY, PROMPTS
+from .constants import CONTEST_SIGNALS
 from .evidence import ResearchError, align
 
 

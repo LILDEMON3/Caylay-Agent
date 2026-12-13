@@ -5,8 +5,9 @@ from collections.abc import Mapping, Sequence
 from hashlib import sha256
 from typing import Any
 
-from orgmap.bl.optimization.constants import CHECK, FRONT_MATTER_END, REFLECT
+from orgmap.bl.optimization.constants import FRONT_MATTER_END
 from orgmap.dal.interfaces.llm import LLMClient
+from orgmap.shared.agent_config.prompts.optimization import CHECK, REFLECT
 from orgmap.shared.models.feedback import Version
 from orgmap.shared.models.optimization import Proposal, PurposeCheck
 from orgmap.shared.models.scope import RunScope

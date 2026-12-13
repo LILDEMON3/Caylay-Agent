@@ -1,0 +1,28 @@
+"""Tier: Shared · tools · graph."""
+
+GRAPH_TOOLS = {
+    "personalised_pagerank": "Proximity along contact paths to the original seeds.",
+    "seed_expansion_sweep": "Prefix of the proximity ranking with least boundary conductance.",
+    "seed_share": "Fraction of observed conversations with seeds and distinct seed count.",
+    "endpoint_overlap": "Discounted endpoint co-use with seeds, excluding shared lines.",
+    "structural_similarity": "Contact and community overlap relative to account.",
+    "contact_profile": "Contact communities, starter ranks, seed fraction and call lengths.",
+    "observation_status": "Query batch, coverage and lower-bound flags.",
+    "leiden": "Memberships in densely connected groups.",
+    "springrank": "Direction-based scores with a random orientation null test.",
+    "powerrank": "PageRank credit flowing back to speakers of weighted acts.",
+    "session_starter_balance": "Initiations in either direction for account and other.",
+    "edmonds_tree": "Maximum-weight branching of supplied manager candidates.",
+    "betweenness": "Frequency on shortest paths, sampled for large graphs.",
+    "neighbors": "Strongest outgoing contacts of account.",
+    "k_core": "Deepest mutually connected core containing each account.",
+    "community_stability": "Co-assignment frequency over repeated partitions.",
+    "agony_levels": "Levels minimizing weighted upward-edge penalties.",
+    "hits": "Incoming authority versus outgoing hub scores.",
+    "tree_checks": "Span, depth and cross-unit reporting checks for supplied managers.",
+    "structural_holes": "Constraint and effective size of a contact network.",
+    "cross_community_ratio": "Fraction of conversations across community boundaries.",
+    "rank_over_time": "Repeat metric for the requested UTC months.",
+    "time_of_day_profile": "Weekday working-hours and off-hours counts for a pair.",
+    "shortest_path": "Shortest directed contact path from account to other.",
+}

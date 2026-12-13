@@ -14,6 +14,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from orgmap.dal.gateways.llm.context import token_counter
 from orgmap.dal.gateways.llm.transport import InferenceTransport
 from orgmap.dal.interfaces.llm import Admission
+from orgmap.shared.agent_config.tools.helpers import MCP_DESCRIPTION
 from orgmap.shared.errors import ConfigurationError
 from orgmap.shared.llm_config import ModelSettings
 from orgmap.shared.models.research import Input
@@ -111,6 +112,6 @@ class AgentClient:
                 name="read_run_summary",
                 coroutine=summary,
                 args_schema=Input,
-                description="Read the current run summary through the configured organization MCP service.",
+                description=MCP_DESCRIPTION,
             )
         ]

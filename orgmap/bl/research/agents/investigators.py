@@ -13,14 +13,20 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from pydantic import ValidationError
 
 from orgmap.dal.interfaces.agents import AgentGateway
-from orgmap.shared.inference_constants import DEFAULT_SUMMARY, INVESTIGATE, SUMMARIZE
+from orgmap.shared.agent_config.prompts.context import DEFAULT_SUMMARY
+from orgmap.shared.agent_config.prompts.research import INVESTIGATION_INSTRUCTIONS, SUMMARY_PROMPT
+from orgmap.shared.agent_config.tools.helpers import (
+    INVESTIGATE,
+    INVESTIGATE_DESCRIPTION,
+    SUMMARIZE,
+    SUMMARIZE_DESCRIPTION,
+)
 from orgmap.shared.models.research import Data, Investigation, Investigations, Report, Summarize
 from orgmap.shared.tracing import Tracer
 
 from ..evidence import ResearchError
 from .assignments import Assignments
 from .configuration import Configuration
-from .constants import INVESTIGATION_INSTRUCTIONS, SUMMARY_PROMPT
 from .middleware.guard import Budget, Guard
 from .summary import summarize as summarize_pages
 
@@ -69,7 +75,7 @@ class Investigators:
                 name=INVESTIGATE,
                 args_schema=Investigations,
                 coroutine=investigate,
-                description="Delegate your own read-only tasks in parallel. Empty jobs lists existing leads. Identical jobs reuse saved reports.",
+                description=INVESTIGATE_DESCRIPTION,
                 handle_validation_error=True,
             )
         ]
@@ -79,7 +85,7 @@ class Investigators:
                     name=SUMMARIZE,
                     args_schema=Summarize,
                     coroutine=summarize,
-                    description="Ask a fresh agent to read a conversation by ID and return a focused summary with message IDs.",
+                    description=SUMMARIZE_DESCRIPTION,
                     handle_validation_error=True,
                 )
             )

@@ -6,27 +6,10 @@ from typing import Any, Literal
 
 from pydantic import create_model
 
-from orgmap.bl.extraction.constants import ACTS, CATALOG_SECTIONS, CONTRACT, RELATIONS
+from orgmap.shared.agent_config.catalog.organization import CATALOG_SECTIONS
+from orgmap.shared.agent_config.prompts.extraction import CONTRACT
 from orgmap.shared.errors import ConfigurationError
-from orgmap.shared.models.extraction import Catalog, CatalogOption, Claim, DialogueAct, Extraction
-
-
-def default_catalog() -> Catalog:
-    def options(items: dict[str, tuple[str, str]], kind: str) -> list[CatalogOption]:
-        choices = {**items, "other": ("Other", f"Propose an unlisted {kind}")}
-        return [
-            CatalogOption(id=key, label=label, description=description, examples=[label])
-            for key, (label, description) in choices.items()
-        ]
-
-    return Catalog(
-        relation_to_unit=options(RELATIONS, "relation"),
-        unit=options({}, "unit"),
-        function=options({}, "function"),
-        level=options({}, "level"),
-        topic=options({}, "work topic"),
-        dialogue_act=options(ACTS, "act including social conversation"),
-    )
+from orgmap.shared.models.extraction import Catalog, Claim, DialogueAct, Extraction
 
 
 def output_model(catalog: Catalog) -> type[Extraction]:

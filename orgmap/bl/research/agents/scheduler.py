@@ -8,12 +8,12 @@ from uuid import uuid4
 from langchain_core.runnables import RunnableConfig
 from langgraph.types import Command
 
+from orgmap.shared.agent_config.roles import ROLES
 from orgmap.shared.errors import PauseRequested
 from orgmap.shared.models.research import Data
 
 from ..evidence import ResearchError
 from ..verdicts import critique_next
-from .constants import ROLES
 from .team import Team
 
 
